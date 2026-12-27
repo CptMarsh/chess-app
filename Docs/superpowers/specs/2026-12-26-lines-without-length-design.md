@@ -18,7 +18,7 @@ You practice more than the opening. The opponent plays the common moves of your 
 | Length | There is no length. The `Moves` field goes away. |
 | End of the data | The line ends when Lichess has no games at your level for the position. The minimum is 1 game. |
 | Opponent moves | From the Lichess explorer, with the same rule as now: a random move from the 5 most common moves. A move with more games has a higher chance. |
-| Your chess.com games | This source stays. With it, the line ends when your games have no more moves. The [chess.com explorer](../../chess-com-explorer.md) keeps 40 half-moves of each game. |
+| Your chess.com games | This source stays. With it, the line ends when your games have no more moves. The [Only Lichess](2026-12-27-only-lichess-design.md) spec changes this decision: the source goes away. |
 | Saved settings | The app keeps the rating and the color. It ignores a saved number of moves. |
 | Judge | Stockfish, as now. |
 | End of the game | Checkmate and stalemate end the line, after your move and after a reply. |

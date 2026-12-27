@@ -4,7 +4,7 @@ import "chessground/assets/chessground.brown.css";
 import "chessground/assets/chessground.cburnett.css";
 import type { Key } from "chessground/types";
 import { CurrentLine, DeleteVariation, ExploreMoves, type Color, type LineBus, type MoveNode, type Status } from "../line/messages.ts";
-import type { SettingsStore, Source } from "../settings/settings.ts";
+import type { SettingsStore } from "../settings/settings.ts";
 import type { PieceSounds } from "../sound/sound.ts";
 import type { Trainer } from "../trainer/trainer.ts";
 import { childOf, keptView, nextView, viewOf } from "./navigation.ts";
@@ -40,7 +40,7 @@ const CHECK = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" strok
 
 type Drop = { line: true } | { line: false; at: number };
 
-export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trainer, "start" | "yourMove" | "exploreMove" | "examine">, changeToken: () => void, store: Pick<SettingsStore, "source" | "username" | "save" | "sound" | "saveSound" | "line" | "saveLine">, sounds: Pick<PieceSounds, "play">): () => void {
+export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trainer, "start" | "yourMove" | "exploreMove" | "examine">, changeToken: () => void, store: Pick<SettingsStore, "sound" | "saveSound" | "line" | "saveLine">, sounds: Pick<PieceSounds, "play">): () => void {
   root.innerHTML = `
     <div id="boardRow">
       <div id="evalBar"><div id="evalBarWhite"></div><span id="evalBarText"></span></div>
@@ -57,8 +57,6 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
       <div id="settings" popover>
         <label>Rating <input id="rating"></label>
         <label>Color <select id="color"><option value="white">White</option><option value="black">Black</option></select></label>
-        <label>Source <select id="source"><option value="lichess">Lichess</option><option value="chessCom">chess.com</option></select></label>
-        <label id="usernameLabel">Username <input id="username"></label>
         <label>Sound <input id="sound" type="checkbox"></label>
         <button id="changeToken">Change token</button>
       </div>
@@ -75,9 +73,6 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
   `;
   const rating = root.querySelector<HTMLInputElement>("#rating")!;
   const color = root.querySelector<HTMLSelectElement>("#color")!;
-  const source = root.querySelector<HTMLSelectElement>("#source")!;
-  const username = root.querySelector<HTMLInputElement>("#username")!;
-  const usernameLabel = root.querySelector<HTMLElement>("#usernameLabel")!;
   const sound = root.querySelector<HTMLInputElement>("#sound")!;
   const newLine = root.querySelector<HTMLButtonElement>("#newLine")!;
   const cog = root.querySelector<HTMLElement>("#cog")!;
@@ -139,15 +134,6 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
   const saveLine = () => store.saveLine({ rating: rating.value, color: color.value as Color });
   for (const field of [rating, color]) field.addEventListener("change", saveLine);
 
-  source.value = store.source();
-  username.value = store.username();
-  usernameLabel.hidden = source.value !== "chessCom";
-  const saveSettings = () => {
-    store.save(source.value as Source, username.value);
-    usernameLabel.hidden = source.value !== "chessCom";
-  };
-  source.addEventListener("change", saveSettings);
-  username.addEventListener("input", saveSettings);
   sound.checked = store.sound();
   sound.addEventListener("change", () => store.saveSound(sound.checked));
 
