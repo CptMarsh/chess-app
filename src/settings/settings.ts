@@ -1,11 +1,7 @@
 import type { Color } from "../line/messages.ts";
 
-const SOURCE = "replySource";
-const USERNAME = "chessComUsername";
 const SOUND = "pieceSound";
 const LINE = "lineSettings";
-
-export type Source = "lichess" | "chessCom";
 
 // The text of the Rating field, as you typed it, and the Color field.
 export type LineSettings = { rating: string; color: Color };
@@ -13,29 +9,17 @@ export type LineSettings = { rating: string; color: Color };
 // The browser can block localStorage. Then the store keeps the settings only in memory.
 export class SettingsStore {
   readonly #storage: () => Storage;
-  #source: Source = "lichess";
-  #username = "";
   #sound = true;
   #line: LineSettings | null = null;
 
   constructor(storage: () => Storage) {
     this.#storage = storage;
     try {
-      if (storage().getItem(SOURCE) === "chessCom") this.#source = "chessCom";
-      this.#username = storage().getItem(USERNAME) ?? "";
       this.#sound = storage().getItem(SOUND) !== "off";
       this.#line = lineOf(storage().getItem(LINE));
     } catch {
       // The defaults stay.
     }
-  }
-
-  source(): Source {
-    return this.#source;
-  }
-
-  username(): string {
-    return this.#username;
   }
 
   line(): LineSettings | null {
@@ -44,17 +28,6 @@ export class SettingsStore {
 
   sound(): boolean {
     return this.#sound;
-  }
-
-  save(source: Source, username: string): void {
-    this.#source = source;
-    this.#username = username.trim();
-    try {
-      this.#storage().setItem(SOURCE, this.#source);
-      this.#storage().setItem(USERNAME, this.#username);
-    } catch {
-      // The settings stay in memory only.
-    }
   }
 
   saveSound(on: boolean): void {

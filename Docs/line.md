@@ -18,7 +18,7 @@ Before the first `StartLine`, the board shows the start position, your color is 
 
 | Command | Result |
 |---|---|
-| `StartLine(rating, color)` | Starts a new line at the start position, with a new tree (see "The move tree"). The line keeps `color`. The line has no fixed length: it continues while the source of the replies has games at your level. Status: `checkingPosition` for White. Status: `waitingForReply` for Black, because White moves first. The message is empty, there are no arrows and no acceptable moves, the eval of the start position is `null`, and the accuracy is 0 of 0. If the rating is not a whole number of 0 or more, it throws `The rating must be a whole number, 0 or more.` and the state does not change. The line does not keep the rating. |
+| `StartLine(rating, color)` | Starts a new line at the start position, with a new tree (see "The move tree"). The line keeps `color`. The line has no fixed length: it continues while Lichess has games at your level. Status: `checkingPosition` for White. Status: `waitingForReply` for Black, because White moves first. The message is empty, there are no arrows and no acceptable moves, the eval of the start position is `null`, and the accuracy is 0 of 0. If the rating is not a whole number of 0 or more, it throws `The rating must be a whole number, 0 or more.` and the state does not change. The line does not keep the rating. |
 | `JudgePosition(score)` | Sets the eval to `score`, changed to the White side (see "Scores"). Status: `yourMove`. The engine examined the position before your move. |
 | `PlayYourMove(move)` | Plays your move (UCI, for example `e2e4`). It clears the message and the arrows, and adds a main node with the `percent` `null` and the eval `null` for your move. When the status is `tryAgain`, see "Your second move". In all other statuses, the status is `waitingForReply` for your first move and `checkingYourMove` for each other move. |
 | `JudgeYourMove(verdict)` | Judges your last move. See "Judging your move". It also sets the eval and the accuracy. Status: `waitingForReply`, `tryAgain` or `ended`. |
@@ -77,7 +77,7 @@ When the status is `tryAgain`, `PlayYourMove(move)` finds the acceptable move wi
 - If the move on the board gives stalemate, the line ends and the message gets `Stalemate.` at its end. The eval is 0.
 - In all other conditions, the line continues with the status.
 
-A checkmate or a stalemate also gets `lines: []`. Thus the engine gets no position without legal moves. The line does not check for other draws. A line also ends when the source of the replies has no more games (see `PlayReply`).
+A checkmate or a stalemate also gets `lines: []`. Thus the engine gets no position without legal moves. The line does not check for other draws. A line also ends when Lichess has no more games (see `PlayReply`).
 
 ## Scores
 

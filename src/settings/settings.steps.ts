@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { SettingsStore, type LineSettings, type Source } from "./settings.ts";
+import { SettingsStore, type LineSettings } from "./settings.ts";
 
 type TestStore = { store: SettingsStore; items: Map<string, string> };
 
@@ -25,20 +25,6 @@ export function givenABlockedStorage(): TestStore {
 export function givenAStorageThatRefusesWrites(): TestStore {
   const items = new Map<string, string>();
   return { store: new SettingsStore(() => storageOf(items, true)), items };
-}
-
-export function whenYouSave(test: TestStore, source: Source, username: string) {
-  test.store.save(source, username);
-}
-
-export function thenTheSettingsAre(test: TestStore, source: Source, username: string) {
-  expect(test.store.source()).toBe(source);
-  expect(test.store.username()).toBe(username);
-}
-
-export function thenTheStoredSettingsAre(test: TestStore, source: Source, username: string) {
-  expect(test.items.get("replySource")).toBe(source);
-  expect(test.items.get("chessComUsername")).toBe(username);
 }
 
 export function whenYouSaveTheSound(test: TestStore, on: boolean) {

@@ -1,7 +1,7 @@
 ---
 type: component
 title: Trainer screen
-description: The screen of the opening trainer. It shows New line, the copy button and the cog with the rating, color, source, username and sound fields and the Change token button, the board, the eval bar with the eval number, the move list with its variations, the navigation buttons, the engine lines in explore mode, the message, the accuracy, and the status.
+description: The screen of the opening trainer. It shows New line, the copy button and the cog with the rating, color and sound fields and the Change token button, the board, the eval bar with the eval number, the move list with its variations, the navigation buttons, the engine lines in explore mode, the message, the accuracy, and the status.
 resource: src/ui/trainerView.ts
 tags: [ui, screen, chessground, variations, popover, mobile, responsive, engine, pgn, clipboard, sound]
 ---
@@ -18,7 +18,7 @@ The screen shows the opening trainer in the browser. It holds no chess rules. It
 |░░░░|                  |  |               +----------------+|
 |▓▓▓▓|      board       |  |               | Rating  [1450] ||
 |▓▓▓▓|                  |  |               | Color [White v]||
-|▓▓▓▓|                  |  |               | Source[Lich v] ||
+|▓▓▓▓|                  |  |               | Sound      [x] ||
 |0.3 |                  |  |               | [Change token] ||
 |    |                  |  |               +----------------+|
 +----+------------------+  | 1.  e4         e5   42%         |
@@ -44,12 +44,10 @@ The screen shows the opening trainer in the browser. It holds no chess rules. It
 | `#top` | The top of the panel: **New line** (`#newLine`) on the left, and `#tools` on the right. |
 | `#tools` | The copy button (`#copyPgn`) on the left of the cog button (`#cog`). |
 | `#cog` | The cog button: an inline SVG in `currentColor`, with `aria-label="Settings"` and `popovertarget="settings"`. A click on the cog opens or closes `#settings`. |
-| `#settings` | A popover (the `popover` attribute) with the `Rating`, `Color`, `Source`, `Username` and `Sound` fields, each on its own line, and the **Change token** button under them. A click outside the popover, or the Escape key, closes it. The browser does this. When `settings.line()` is `null`, `mountTrainer` calls `showPopover()`, so the popover is open when the app starts. With saved line settings, the popover stays closed. See "Saved line settings". A click on **New line** is outside the popover, so it closes the popover. When it opens, the screen puts it under the cog, with its right side at the right side of the cog. |
+| `#settings` | A popover (the `popover` attribute) with the `Rating`, `Color` and `Sound` fields, each on its own line, and the **Change token** button under them. A click outside the popover, or the Escape key, closes it. The browser does this. When `settings.line()` is `null`, `mountTrainer` calls `showPopover()`, so the popover is open when the app starts. With saved line settings, the popover stays closed. See "Saved line settings". A click on **New line** is outside the popover, so it closes the popover. When it opens, the screen puts it under the cog, with its right side at the right side of the cog. |
 | `#moveMenu` | The menu of a variation move: a popover with one button, **Delete from here**. See "Delete". |
 | `Rating` field | The rating that you type before each line. |
 | `Color` field (`#color`) | A select with `White` and `Black`. White is the default. |
-| `Source` field (`#source`) | A select with `Lichess` (`lichess`) and `chess.com` (`chessCom`). It is the source of the replies and their %. It starts with `settings.source()`. A change calls `settings.save(source, username)`. See [Settings store](settings.md). |
-| `Username` field (`#username`) | Your chess.com username. It starts with `settings.username()`. Each input calls `settings.save(source, username)`. Its label (`#usernameLabel`) is hidden when the source is Lichess. |
 | `Sound` field (`#sound`) | A checkbox that turns the piece sounds on and off. It starts with `settings.sound()`. A change calls `settings.saveSound(checked)`. Its tick has the color `oak`. See "Piece sounds". |
 | **New line** button | Starts a new line with the rating and the color. |
 | `#board` | The board (`chessground`), `--board-size` × `--board-size` (at least 400 × 400 pixels on the desktop, see "Big screen view" and "Mobile view"). The side of the board is the color of the line. |
@@ -91,7 +89,7 @@ The text is in the `body` style: Karla, 15 pixels, line height 24 pixels. The mo
 
 The fonts come from the npm packages `@fontsource/karla` (weights 400 and 600) and `@fontsource/jetbrains-mono` (weight 600). Vite puts the font files in the build, so the app sends no font request to other sites, and the fonts also work offline.
 
-The board (`chessground.brown.css`) keeps its colors. In `#settings`, the inputs are 56 pixels wide, and `#username` is 120 pixels wide.
+The board (`chessground.brown.css`) keeps its colors. In `#settings`, the `Rating` field is 56 pixels wide.
 
 ## Move list
 
@@ -260,10 +258,10 @@ When you drop a piece, the screen sends the move in UCI, for example `e2e4`, to 
 
 1. It makes the `LineBus` and calls `attachLine`.
 2. It makes a `StockfishEngine` with `` new Worker(`${import.meta.env.BASE_URL}stockfish/stockfish-19-lite-single.js`) ``.
-3. It makes a `TokenStore` and a `SettingsStore` with `() => localStorage`. It makes a `SourceExplorer` with `() => settings.source()`, a `LichessExplorer` with `() => tokens.read()` and a `ChessComExplorer` with `() => settings.username()`.
+3. It makes a `TokenStore` and a `SettingsStore` with `() => localStorage`. It makes a `LichessExplorer` with `() => tokens.read()`.
 4. It makes the `Trainer` with a `show` function that calls the `show` function of the screen.
 5. It calls `mountTokenDialog(document.body, tokens)`. It gives its `open` function to `mountTrainer` as `changeToken`. It gives the settings store to `mountTrainer` as `settings`, and a `PieceSounds` with the addresses of `move.wav` and `capture.wav` as `sounds`. Then it calls `show()`.
-6. If `settings.source()` is `"lichess"` and `tokens.read()` is `""`, it opens the token dialog.
+6. If `tokens.read()` is `""`, it opens the token dialog.
 
 ## Setup
 
@@ -275,7 +273,7 @@ When you drop a piece, the screen sends the move in UCI, for example `e2e4`, to 
 ## Tests
 
 - `src/ui/text.spec.ts` (Vitest) tests the text functions. `src/ui/navigation.spec.ts` tests the navigation functions.
-- `e2e/features/opening-trainer.feature` (Cucumber.js and Playwright) has 22 scenarios. The first scenario also checks that the page background is `rgb(22, 17, 13)` (`surface-100`), and that the font Karla is loaded (`document.fonts`). One scenario is for Black, one for the end of the Lichess games, one for a mistake and its refutation, one for the navigation, one for a phone, one for a big monitor, one for an exploration from an old position, one for the engine lines, one for a delete, one for Copy PGN, one for the cog, one for the saved line settings, 2 for the token dialog, 4 for the source chess.com (see [chess.com explorer](chess-com-explorer.md)), and 2 for the piece sounds. The scenario of a mistake checks the fixed message `Ba6 loses 6.4 pawns. Play Nf3, Nc3 or Bc4.` and the fixed refutation `(2. Ba6 Nxa6 3. Nf3 d5 4. exd5 e4 5. Ne5)`. The real Stockfish gives the same scores and lines each time, so they do not change. The saved line settings scenario chooses Black, starts a line and reloads the app. Then the settings are closed, and the steps `the Rating field shows {string}` and `the Color field shows {string}` check the fields. Each scenario has a new browser context, so it starts with no saved settings. The Background has the explorer table and opens the app. Each scenario starts the line. The step of an explorer table first removes the earlier explorer route, so the table of a scenario replaces the table of the Background. Playwright gives fixed explorer answers. Before each scenario, an init script puts the token `e2e-token` in `localStorage`, when there is no token. Scenarios with the tag `@withoutToken` get no init script. Thus the tests need no real token and no network. The real Stockfish runs in the browser.
+- `e2e/features/opening-trainer.feature` (Cucumber.js and Playwright) has 18 scenarios. The first scenario also checks that the page background is `rgb(22, 17, 13)` (`surface-100`), and that the font Karla is loaded (`document.fonts`). One scenario is for Black, one for the end of the Lichess games, one for a mistake and its refutation, one for the navigation, one for a phone, one for a big monitor, one for an exploration from an old position, one for the engine lines, one for a delete, one for Copy PGN, one for the cog, one for the saved line settings, 2 for the token dialog, and 2 for the piece sounds. The scenario of the cog also checks that the settings have only the fields Rating, Color and Sound. The scenario of a mistake checks the fixed message `Ba6 loses 6.4 pawns. Play Nf3, Nc3 or Bc4.` and the fixed refutation `(2. Ba6 Nxa6 3. Nf3 d5 4. exd5 e4 5. Ne5)`. The real Stockfish gives the same scores and lines each time, so they do not change. The saved line settings scenario chooses Black, starts a line and reloads the app. Then the settings are closed, and the steps `the Rating field shows {string}` and `the Color field shows {string}` check the fields. Each scenario has a new browser context, so it starts with no saved settings. The Background has the explorer table and opens the app. Each scenario starts the line. The step of an explorer table first removes the earlier explorer route, so the table of a scenario replaces the table of the Background. Playwright gives fixed explorer answers. Before each scenario, an init script puts the token `e2e-token` in `localStorage`, when there is no token. Scenarios with the tag `@withoutToken` get no init script. Thus the tests need no real token and no network. The real Stockfish runs in the browser.
 - 2 scenarios are for the [token dialog](token.md). `@withoutToken` The app asks for your token: the dialog is open with no **Cancel**, Escape does not close it, an empty token shows `Paste your Lichess token.`, the saved token goes to the explorer, and after a reload the dialog stays closed. You change the token: **Change token** in the settings, a new token, and the explorer gets it. The step of an explorer table keeps the `Authorization` header of each request in `AppWorld.authorizations`. The step `the explorer got the token {string}` waits until the last header is `Bearer <token>`.
 - The step `the moves are` waits until the text that `AppWorld.waitForMoves` makes from `#moveList` is the text of the step. It reads the rows and the variation lines in order. For each row, it takes the number, then the SAN of each move, with ` (42%)` after a move with a %. A variation line gives its tokens with spaces, but with no space after `(` and before `)`, for example `(2. Ba6 Nxa6 3. Nf3 d5 4. exd5 e4 5. Ne5)`. Thus the texts in the feature stay `1. e4 e5 (42%) 2. Nf3`.
 - The steps that use the `Rating` and `Color` fields open the cog first if `#settings` is closed (`AppWorld.openSettings`). The steps `the player right-clicks the move {string}`, `the player clicks {string}` (a button by its name), `the player clicks the cog`, `the settings are open` and `the settings are closed` (`:popover-open`) are for the variations and the cog.

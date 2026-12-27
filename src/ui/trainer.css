@@ -184,17 +184,9 @@ body {
   width: 56px;
 }
 
-#settings #username {
-  width: 120px;
-}
-
 #settings #sound {
   width: auto;
   accent-color: var(--oak);
-}
-
-#settings label[hidden] {
-  display: none;
 }
 
 #moveMenu button {
