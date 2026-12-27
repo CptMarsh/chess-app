@@ -7,8 +7,8 @@ const LINE = "lineSettings";
 
 export type Source = "lichess" | "chessCom";
 
-// The texts of the Rating, Color and Moves fields, as you typed them.
-export type LineSettings = { rating: string; color: Color; moves: string };
+// The text of the Rating field, as you typed it, and the Color field.
+export type LineSettings = { rating: string; color: Color };
 
 // The browser can block localStorage. Then the store keeps the settings only in memory.
 export class SettingsStore {
@@ -79,9 +79,9 @@ export class SettingsStore {
 function lineOf(text: string | null): LineSettings | null {
   if (text === null) return null;
   try {
-    const { rating, color, moves } = JSON.parse(text) as Record<string, unknown>;
-    if (typeof rating !== "string" || typeof moves !== "string" || (color !== "white" && color !== "black")) return null;
-    return { rating, color, moves };
+    const { rating, color } = JSON.parse(text) as Record<string, unknown>;
+    if (typeof rating !== "string" || (color !== "white" && color !== "black")) return null;
+    return { rating, color };
   } catch {
     return null;
   }

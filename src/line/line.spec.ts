@@ -225,20 +225,6 @@ test("Your second move gets the eval of its candidate and no check", () => {
   thenTheEvalsAre(line, 0, [null, 30, 20]);
 });
 
-test("A mistake on your last move, then an acceptable move, ends the line", () => {
-  const line = givenNoLine();
-  whenYouStartALine(line, 1450, "white", 2);
-  whenTheEngineExamines(line, 0);
-  whenYouPlay(line, "e2e4");
-  whenTheReplyIsPickedFrom(line, [E5]);
-  whenTheEngineExamines(line, 0);
-  whenYouPlay(line, "f1a6");
-  whenTheEngineGives(line, { candidates: candidates(["g1f3", 30]), yourScore: -250, yourLine: ["f1a6"] });
-  thenTheLineIs(line, { status: "tryAgain" });
-  whenYouPlay(line, "g1f3");
-  thenTheLineIs(line, { status: "ended", message: "" });
-});
-
 test("A promotion can be an acceptable move", () => {
   const line = givenALineAfter(["e2e4", "d7d5", "e4d5", "c7c6", "d5c6", "g8f6", "c6b7", "b8c6"]);
   whenYouPlay(line, "a2a3");
@@ -246,7 +232,7 @@ test("A promotion can be an acceptable move", () => {
   thenTheLineIs(line, { status: "tryAgain", message: "a3 loses 9.0 pawns. Play bxa8=Q.", arrows: [{ from: "b7", to: "a8" }] });
   thenTheLegalMovesAre(line, { b7: ["a8"] });
   whenYouPlay(line, "b7a8q");
-  thenTheLineIs(line, { status: "ended", eval: 900 });
+  thenTheLineIs(line, { status: "waitingForReply", eval: 900 });
 });
 
 test("Your second move plays the piece of its acceptable promotion", () => {
@@ -254,7 +240,7 @@ test("Your second move plays the piece of its acceptable promotion", () => {
   whenYouPlay(line, "a2a3");
   whenTheEngineGives(line, { candidates: candidates(["b7a8n", 900]), yourScore: 0, yourLine: ["a2a3"] });
   whenYouPlay(line, "b7a8q");
-  thenTheLineIs(line, { moves: ["e4", "d5", "exd5", "c6", "dxc6", "Nf6", "cxb7", "Nc6", "bxa8=N"], status: "ended", eval: 900 });
+  thenTheLineIs(line, { moves: ["e4", "d5", "exd5", "c6", "dxc6", "Nf6", "cxb7", "Nc6", "bxa8=N"], status: "waitingForReply", eval: 900 });
 });
 
 test("A new line clears the acceptable moves", () => {
@@ -272,11 +258,11 @@ test("Castling is compared as e1g1", () => {
   thenTheLineIs(line, { message: "Best move." });
 });
 
-test("The line ends after your fifth move, and a promotion is compared with its piece", () => {
+test("The line continues after your fifth move, and a promotion is compared with its piece", () => {
   const line = givenALineAfter(["e2e4", "d7d5", "e4d5", "c7c6", "d5c6", "g8f6", "c6b7", "b8c6"]);
   whenYouPlay(line, "b7a8q");
   whenTheEngineGives(line, verdict("b7a8q", 900, 900));
-  thenTheLineIs(line, { status: "ended", message: "Best move." });
+  thenTheLineIs(line, { status: "waitingForReply", message: "Best move." });
 });
 
 const playTheAccuracySequence = () => {
@@ -368,46 +354,36 @@ test("A new White line after a Black line starts clean", () => {
   thenTheEvalsAre(line, null, []);
 });
 
-test.each([1, 2.5, Number.NaN])("The number of moves %s is rejected", (moves) => {
-  const line = givenANewLine(1450);
-  whenYouStartALine(line, 1450, "white", moves);
-  thenYouGetTheError(line, "The number of moves must be a whole number, 2 or more.");
-  thenTheLineIs(line, { status: "yourMove" });
+test("As White, a reply that gives checkmate ends the line", () => {
+  const line = givenALineAfter(["f2f3", "e7e5", "g2g4"]);
+  whenTheReplyIsPickedFrom(line, [{ uci: "d8h4", san: "Qh4#", games: 1, percent: 1 }]);
+  thenTheLineIs(line, { status: "ended", message: "Best move. Checkmate.", eval: -10000 });
 });
 
-test("The rating is checked before the number of moves", () => {
-  const line = givenANewLine(1450);
-  whenYouStartALine(line, -1, "white", 1);
-  thenYouGetTheError(line, "The rating must be a whole number, 0 or more.");
+test("As Black, a reply that gives checkmate ends the line", () => {
+  const line = givenALineAfter(["e2e4", "e7e5", "d1h5", "b8c6", "f1c4", "g8f6"], "black");
+  whenTheReplyIsPickedFrom(line, [{ uci: "h5f7", san: "Qxf7#", games: 1, percent: 1 }]);
+  thenTheLineIs(line, { status: "ended", message: "Best move. Checkmate.", eval: 10000 });
+  thenTheNodeIs(line, currentOf(line), { lines: [] });
 });
 
-test("With 2 moves, the line ends after your second move", () => {
-  const line = givenNoLine();
-  whenYouStartALine(line, 1450, "white", 2);
-  whenTheEngineExamines(line, 0);
-  whenYouPlay(line, "e2e4");
-  whenTheReplyIsPickedFrom(line, [E5]);
-  whenTheEngineExamines(line, 0);
-  whenYouPlay(line, "g1f3");
-  whenTheEngineGives(line, verdict("g1f3", 0, 0));
-  thenTheLineIs(line, { status: "ended", message: "Best move." });
+const BEFORE_STALEMATE = [
+  "e2e3", "a7a5", "d1h5", "a8a6", "h5a5", "h7h5", "h2h4", "a6h6", "a5c7", "f7f6",
+  "c7d7", "e8f7", "d7b7", "d8d3", "b7b8", "d3h7", "b8c8", "f7g6",
+];
+
+test("Your move that gives stalemate ends the line", () => {
+  const line = givenALineAfter(BEFORE_STALEMATE);
+  whenYouPlay(line, "c8e6");
+  whenTheEngineGives(line, verdict("c8e6", 0, 0));
+  thenTheLineIs(line, { status: "ended", message: "Best move. Stalemate.", eval: 0 });
+  thenTheNodeIs(line, currentOf(line), { lines: [] });
 });
 
-test("As Black with 3 moves, the line ends after your third move", () => {
-  const line = givenNoLine();
-  whenYouStartALine(line, 1450, "black", 3);
-  whenTheReplyIsPickedFrom(line, [{ uci: "e2e4", san: "e4", games: 1, percent: 1 }]);
-  whenTheEngineExamines(line, 0);
-  whenYouPlay(line, "e7e5");
-  whenTheReplyIsPickedFrom(line, [{ uci: "g1f3", san: "Nf3", games: 1, percent: 1 }]);
-  whenTheEngineExamines(line, 0);
-  whenYouPlay(line, "b8c6");
-  whenTheEngineGives(line, verdict("b8c6", 0, 0));
-  whenTheReplyIsPickedFrom(line, [{ uci: "f1b5", san: "Bb5", games: 1, percent: 1 }]);
-  whenTheEngineExamines(line, 0);
-  whenYouPlay(line, "a7a6");
-  whenTheEngineGives(line, verdict("a7a6", 0, 0));
-  thenTheLineIs(line, { status: "ended" });
+test("A reply that gives stalemate ends the line", () => {
+  const line = givenALineAfter(BEFORE_STALEMATE, "black");
+  whenTheReplyIsPickedFrom(line, [{ uci: "c8e6", san: "Qe6", games: 1, percent: 1 }]);
+  thenTheLineIs(line, { status: "ended", message: "Best move. Stalemate.", eval: 0 });
 });
 
 test("A verdict with an illegal best move throws and keeps the state", () => {

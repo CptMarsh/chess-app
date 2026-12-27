@@ -102,19 +102,14 @@ test("The status shows each wait", async () => {
   thenTheViewWasShown(trainer, 9);
 });
 
-test("The engine and the explorer are not asked after your fifth move", async () => {
-  const trainer = givenATrainer();
+test("The engine is not asked after a reply that gives checkmate", async () => {
+  const trainer = givenATrainerThatReplies(["e7e5", "d8h4"]);
   await whenYouStart(trainer, 1450);
-  for (const move of ["e2e4", "b1c3", "d2d3", "a2a3", "h2h3"]) await whenYouPlay(trainer, move);
-  thenTheExplorerWasAskedTimes(trainer, 4);
-  thenTheEngineExamined(trainer, [
-    START,
-    fenAfter(["e2e4", "e7e5"]),
-    fenAfter(["e2e4", "e7e5", "b1c3", "b8c6"]),
-    fenAfter(["e2e4", "e7e5", "b1c3", "b8c6", "d2d3", "a7a6"]),
-    fenAfter(["e2e4", "e7e5", "b1c3", "b8c6", "d2d3", "a7a6", "a2a3", "g8f6"]),
-  ]);
-  thenTheLineIs(trainer, { status: "ended" });
+  await whenYouPlay(trainer, "f2f4");
+  await whenYouPlay(trainer, "g2g4");
+  thenTheExplorerWasAskedTimes(trainer, 2);
+  thenTheEngineExamined(trainer, [START, fenAfter(["f2f4", "e7e5"])]);
+  thenTheLineIs(trainer, { status: "ended", message: "Good. The best move was Nf3. Checkmate." });
 });
 
 test("An engine error at the start stops the line", async () => {
@@ -129,16 +124,6 @@ test("An engine score error stops the line", async () => {
   await whenYouPlay(trainer, "e2e4");
   await whenYouPlay(trainer, "b1c3");
   thenTheLineIs(trainer, { status: "ended", message: "The engine did not start. Reload the page." });
-});
-
-test("The line ends after the number of moves that you chose", async () => {
-  const trainer = givenATrainer();
-  await whenYouStart(trainer, 1450, "white", 3);
-  await whenYouPlay(trainer, "e2e4");
-  await whenYouPlay(trainer, "d2d3");
-  await whenYouPlay(trainer, "c1e3");
-  thenTheLineIs(trainer, { status: "ended" });
-  thenTheExplorerWasAskedTimes(trainer, 2);
 });
 
 test("An explorer error stops the line", async () => {
@@ -230,7 +215,7 @@ test("An exploration sends the move, asks the engine and sends the eval", async 
 
 test("An exploration to a position with an eval does not ask the engine", async () => {
   const trainer = givenATrainerThatReplies(["e7e5", "b8c6", "g8f6"]);
-  await whenYouStart(trainer, 1450, "white", 4);
+  await whenYouStart(trainer, 1450);
   for (const move of ["e2e4", "f1c4", "d1h5"]) await whenYouPlay(trainer, move);
   await whenYouExplore(trainer, ["e4", "e5", "Bc4", "Nc6", "Qh5", "Nf6"], "h5f7");
   thenTheEngineExamined(trainer, [START, fenAfter(["e2e4", "e7e5"]), fenAfter(["e2e4", "e7e5", "f1c4", "b8c6"]), fenAfter(["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6"])]);

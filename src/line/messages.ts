@@ -35,12 +35,10 @@ export type LineView = {
 export class StartLine {
   readonly rating: number;
   readonly color: Color;
-  readonly moves: number;
 
-  constructor(rating: number, color: Color, moves: number) {
+  constructor(rating: number, color: Color) {
     this.rating = rating;
     this.color = color;
-    this.moves = moves;
   }
 }
 

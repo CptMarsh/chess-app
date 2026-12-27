@@ -57,7 +57,6 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
       <div id="settings" popover>
         <label>Rating <input id="rating"></label>
         <label>Color <select id="color"><option value="white">White</option><option value="black">Black</option></select></label>
-        <label>Moves <input id="movesField" value="10"></label>
         <label>Source <select id="source"><option value="lichess">Lichess</option><option value="chessCom">chess.com</option></select></label>
         <label id="usernameLabel">Username <input id="username"></label>
         <label>Sound <input id="sound" type="checkbox"></label>
@@ -75,7 +74,6 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
     </div>
   `;
   const rating = root.querySelector<HTMLInputElement>("#rating")!;
-  const movesField = root.querySelector<HTMLInputElement>("#movesField")!;
   const color = root.querySelector<HTMLSelectElement>("#color")!;
   const source = root.querySelector<HTMLSelectElement>("#source")!;
   const username = root.querySelector<HTMLInputElement>("#username")!;
@@ -128,7 +126,7 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
   });
 
   newLine.addEventListener("click", () => {
-    trainer.start(readNumber(rating.value), color.value as Color, readNumber(movesField.value)).catch((error: Error) => {
+    trainer.start(readNumber(rating.value), color.value as Color).catch((error: Error) => {
       message.textContent = error.message;
     });
   });
@@ -137,10 +135,9 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
   if (savedLine !== null) {
     rating.value = savedLine.rating;
     color.value = savedLine.color;
-    movesField.value = savedLine.moves;
   }
-  const saveLine = () => store.saveLine({ rating: rating.value, color: color.value as Color, moves: movesField.value });
-  for (const field of [rating, color, movesField]) field.addEventListener("change", saveLine);
+  const saveLine = () => store.saveLine({ rating: rating.value, color: color.value as Color });
+  for (const field of [rating, color]) field.addEventListener("change", saveLine);
 
   source.value = store.source();
   username.value = store.username();

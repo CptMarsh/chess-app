@@ -61,13 +61,16 @@ test("A refused write keeps the sound in memory", () => {
   thenTheSoundIs(store, false);
 });
 
-const LINE = { rating: "1450", color: "black", moves: "5" } as const;
+const LINE = { rating: "1450", color: "black" } as const;
 
 test("No stored line settings give null", () => thenTheLineIs(givenAStorageWith({}), null));
 
 test("The stored line settings are read", () => thenTheLineIs(givenAStorageWith({ lineSettings: JSON.stringify(LINE) }), LINE));
 
-test.each(["not json", "null", "[]", '{"rating":"1450"}', '{"rating":"1450","color":"red","moves":"5"}', '{"rating":1450,"color":"white","moves":"5"}'])(
+test("Stored line settings from before keep the rating and the color, without the moves", () =>
+  thenTheLineIs(givenAStorageWith({ lineSettings: JSON.stringify({ ...LINE, moves: "5" }) }), LINE));
+
+test.each(["not json", "null", "[]", '{"rating":"1450"}', '{"rating":"1450","color":"red"}', '{"rating":1450,"color":"white"}'])(
   "The stored line settings %j give null", (text) => thenTheLineIs(givenAStorageWith({ lineSettings: text }), null));
 
 test("A blocked storage gives no line settings", () => thenTheLineIs(givenABlockedStorage(), null));

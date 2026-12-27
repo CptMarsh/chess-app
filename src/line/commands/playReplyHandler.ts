@@ -23,6 +23,6 @@ export class PlayReplyHandler implements CommandHandler<PlayReply> {
     const picked = replies.find((reply) => (running += reply.games) > target) ?? replies[0];
     const { uci, percent } = picked;
     this.#state.playMain(uci, percent);
-    this.#state.status = "checkingPosition";
+    this.#state.continueWith("checkingPosition");
   }
 }

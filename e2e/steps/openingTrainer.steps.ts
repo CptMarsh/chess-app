@@ -17,7 +17,9 @@ Given("the explorer replies in turn:", async function (this: AppWorld, table: Da
     }
     this.authorizations.push(request.headers().authorization ?? "");
     const fullmove = Number(new URL(request.url()).searchParams.get("fen")!.split(" ")[5]);
-    const [uci, san, percent] = rows[fullmove - 1];
+    const row = rows[fullmove - 1];
+    if (!row) return route.fulfill({ headers: ANY_ORIGIN, json: { white: 0, draws: 0, black: 0, moves: [] } });
+    const [uci, san, percent] = row;
     return route.fulfill({ headers: ANY_ORIGIN, json: { white: 100, draws: 0, black: 0, moves: [{ uci, san, white: Number(percent), draws: 0, black: 0 }] } });
   });
 });
@@ -64,11 +66,6 @@ Then("the explorer got the token {string}", async function (this: AppWorld, toke
 Given("the player chooses the color {string}", async function (this: AppWorld, label: string) {
   await this.openSettings();
   await this.page.getByLabel("Color").selectOption({ label });
-});
-
-Given("the player chooses {int} moves", async function (this: AppWorld, moves: number) {
-  await this.openSettings();
-  await this.page.getByLabel("Moves").fill(String(moves));
 });
 
 Given("the player starts a line with the rating {string}", async function (this: AppWorld, rating: string) {
@@ -131,11 +128,6 @@ Then("the board has a {string} on {string}", async function (this: AppWorld, pie
   await this.waitForPiece(piece, square);
 });
 
-Then("the Moves field shows {string}", async function (this: AppWorld, moves: string) {
-  await this.openSettings();
-  assert.equal(await this.page.getByLabel("Moves").inputValue(), moves);
-});
-
 Then("the Rating field shows {string}", async function (this: AppWorld, rating: string) {
   await this.openSettings();
   assert.equal(await this.page.getByLabel("Rating").inputValue(), rating);
@@ -189,6 +181,11 @@ Then("the status is {string}", async function (this: AppWorld, status: string) {
 
 Then("the message is {string}", async function (this: AppWorld, message: string) {
   await this.waitForText("#message", "is", message);
+});
+
+Then("the message ends with {string}", async function (this: AppWorld, ending: string) {
+  const message = (await this.page.textContent("#message")) ?? "";
+  assert.ok(message.endsWith(ending), `#message shows "${message}".`);
 });
 
 const CHESS_COM = "https://api.chess.com/**";

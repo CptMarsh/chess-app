@@ -4,6 +4,8 @@ import { uciMove } from "./uciMove.ts";
 
 export type TreeNode = MoveNode & { children: number[] };
 
+export const MATE = 10000;
+
 export class LineState {
   chess = new Chess();
   color: Color = "white";
@@ -12,7 +14,6 @@ export class LineState {
   arrows: Arrow[] = [];
   acceptable: Candidate[] = [];
   yourMoves = 0;
-  lineLength = 0;
   accuracy: Accuracy = { correct: 0, checked: 0 };
   nodes = new Map<number, TreeNode>();
   root = 0;
@@ -67,14 +68,22 @@ export class LineState {
     }
   }
 
-  afterYourMove() {
+  // Ends the line when the last move ended the game. If not, the line continues with the status.
+  continueWith(status: Status) {
     if (this.chess.isCheckmate()) {
-      this.end("Checkmate.");
-    } else if (this.yourMoves === this.lineLength) {
-      this.end("");
+      this.#endGame(this.chess.turn() === "b" ? MATE : -MATE, "Checkmate.");
+    } else if (this.chess.isStalemate()) {
+      this.#endGame(0, "Stalemate.");
     } else {
-      this.status = "waitingForReply";
+      this.status = status;
     }
+  }
+
+  // The position has no legal moves, so it has no engine lines.
+  #endGame(value: number, text: string) {
+    this.eval = value;
+    this.nodes.get(this.current)!.lines = [];
+    this.end(text);
   }
 
   end(text: string) {
@@ -82,4 +91,3 @@ export class LineState {
     this.message = [this.message, text].filter((part) => part !== "").join(" ");
   }
 }
-

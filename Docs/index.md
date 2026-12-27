@@ -10,16 +10,16 @@ The chess app helps a person become better at chess. It runs only in the browser
 
 ## Concepts
 - [Command and query bus](command-query-bus.md): the router that sends each command and each query to its handler.
-- [Line](line.md): the rules of one opening line and its move tree with variations, as commands and queries on the bus.
+- [Line](line.md): the rules of one line and its move tree with variations, as commands and queries on the bus.
 - [Lichess explorer](lichess-explorer.md): the adapter that gets the most common replies of a position from Lichess.
 - [chess.com explorer and source explorer](chess-com-explorer.md): the adapter that gets the replies of a position from your own chess.com games, and the adapter that sends each request to the explorer of the chosen source.
-- [Settings store](settings.md): the adapter that keeps the source of the replies, your chess.com username, the Sound switch and the Rating, Color and Moves fields in the browser.
+- [Settings store](settings.md): the adapter that keeps the source of the replies, your chess.com username, the Sound switch and the Rating and Color fields in the browser.
 - [Piece sounds](sound.md): the adapter that plays the recorded move sound and capture sound with the Web Audio API.
 - [Token store and token dialog](token.md): the adapter that keeps your Lichess token in the browser, and the dialog that asks you for it.
 - [Stockfish engine](engine.md): the adapter that examines a position and scores a move with Stockfish in a Web Worker, one request at a time.
 - [Trainer](trainer.md): the one async unit. It waits for the engine and the explorer, then sends a command with the result.
 - [Deployment](deployment.md): the build, the base path `/chess-app/` and the workflow that publishes the app on GitHub Pages.
-- [Trainer screen](trainer-screen.md): the screen that shows New line, the copy button and the cog with the rating, color, moves, source, username and sound fields and the Change token button, the board, the eval bar with the eval number, the move list with its variations, the engine lines in explore mode, the message, the accuracy, and the status. It is dark, in the Darkwood style. It grows with the window on a big screen.
+- [Trainer screen](trainer-screen.md): the screen that shows New line, the copy button and the cog with the rating, color, source, username and sound fields and the Change token button, the board, the eval bar with the eval number, the move list with its variations, the engine lines in explore mode, the message, the accuracy, and the status. It is dark, in the Darkwood style. It grows with the window on a big screen.
 
 ## Specs
 - [Opening trainer](superpowers/specs/2026-10-23-opening-trainer-design.md): the design of the opening trainer.
@@ -37,6 +37,7 @@ The chess app helps a person become better at chess. It runs only in the browser
 - [Copy icon and Change token in the settings](superpowers/specs/2026-10-26-copy-icon-token-in-settings-design.md): Copy PGN is an icon next to the cog, and Change token is in the settings.
 - [Piece sounds](superpowers/specs/2026-10-26-piece-sounds-design.md): a move sound and a capture sound when a move comes on the board, and a Sound switch in the cog.
 - [Recorded piece sounds](superpowers/specs/2026-10-26-recorded-piece-sounds-design.md): the sounds are clicks from a real recording of chess pieces on a wooden board (CC0), in place of the synthesized knocks.
+- [Lines without a fixed length](superpowers/specs/2026-12-26-lines-without-length-design.md): a line continues past the opening while the source of the replies has games at your level. Checkmate and stalemate also end it. The Moves field goes away.
 
 ## Process
 We use spec-driven development with a red-green-refactor loop. The unit specs are in `src/**/*.spec.ts` (Vitest). The e2e scenarios are in `e2e/features/` (Cucumber.js and Playwright).

@@ -1,7 +1,7 @@
 ---
 type: component
 title: Line
-description: The rules of one opening line. The line has the commands and the query on the command and query bus.
+description: The rules of one line. The line has the commands and the query on the command and query bus.
 resource: src/line/line.ts
 tags: [line, chess, rules, move-tree, variations, refutation]
 ---
@@ -18,11 +18,11 @@ Before the first `StartLine`, the board shows the start position, your color is 
 
 | Command | Result |
 |---|---|
-| `StartLine(rating, color, moves)` | Starts a new line at the start position, with a new tree (see "The move tree"). The line keeps `color` and the length of the line (`moves`). Status: `checkingPosition` for White. Status: `waitingForReply` for Black, because White moves first. The message is empty, there are no arrows and no acceptable moves, the eval of the start position is `null`, and the accuracy is 0 of 0. If the rating is not a whole number of 0 or more, it throws `The rating must be a whole number, 0 or more.` and the state does not change. The line does not keep the rating. It checks the rating first. Then, if `moves` is not a whole number of 2 or more, it throws `The number of moves must be a whole number, 2 or more.` and the state does not change. |
+| `StartLine(rating, color)` | Starts a new line at the start position, with a new tree (see "The move tree"). The line keeps `color`. The line has no fixed length: it continues while the source of the replies has games at your level. Status: `checkingPosition` for White. Status: `waitingForReply` for Black, because White moves first. The message is empty, there are no arrows and no acceptable moves, the eval of the start position is `null`, and the accuracy is 0 of 0. If the rating is not a whole number of 0 or more, it throws `The rating must be a whole number, 0 or more.` and the state does not change. The line does not keep the rating. |
 | `JudgePosition(score)` | Sets the eval to `score`, changed to the White side (see "Scores"). Status: `yourMove`. The engine examined the position before your move. |
 | `PlayYourMove(move)` | Plays your move (UCI, for example `e2e4`). It clears the message and the arrows, and adds a main node with the `percent` `null` and the eval `null` for your move. When the status is `tryAgain`, see "Your second move". In all other statuses, the status is `waitingForReply` for your first move and `checkingYourMove` for each other move. |
 | `JudgeYourMove(verdict)` | Judges your last move. See "Judging your move". It also sets the eval and the accuracy. Status: `waitingForReply`, `tryAgain` or `ended`. |
-| `PlayReply(replies)` | Picks one reply and plays it. It adds a main node with the eval `null` and the `percent` of the picked reply. Status: `checkingPosition`. The message stays. Your next move clears it. If `replies` is empty, the line ends with `No games at your level after this position.` |
+| `PlayReply(replies)` | Picks one reply and plays it. It adds a main node with the eval `null` and the `percent` of the picked reply. Then the end rules apply. Status: `checkingPosition` or `ended`. The message stays. Your next move clears it. If `replies` is empty, the line ends with `No games at your level after this position.` |
 | `StopLine(message)` | Ends the line with the message. Status: `ended`. |
 | `PlayVariationMove(at, move)` | Adds a node with `main: false` under node `at`, after the other children. `move` is UCI. The `percent` and the eval are `null`. If a child of `at` already has this move, nothing changes. If there is no node `at`, nothing changes. If the new position is checkmate, the eval is 10000 when White gives mate and -10000 when Black gives mate. If the new position is stalemate, the eval is 0. A checkmate or a stalemate also gets `lines: []`. Thus the engine gets no position without legal moves. The screen sends only moves from `ExploreMoves(at)`. |
 | `JudgeVariationPosition(at, score)` | `score` is from the side to move in node `at`. Sets the eval of node `at` to this score from the White side. If there is no node `at` (a deleted node, or a node of an old line), nothing changes. |
@@ -71,11 +71,13 @@ The handler finds the refutation moves before it changes the state. Thus, when a
 When the status is `tryAgain`, `PlayYourMove(move)` finds the acceptable move with the same 2 squares as `move` (the first 4 characters of the UCI). It plays that acceptable move, also with its promotion piece. For example, the screen sends `b7a8q`, and the acceptable move `b7a8n` plays `bxa8=N`. It finds the move before it changes the state. The eval is the score of that acceptable move, changed to the White side. The line clears the acceptable moves. Then the end rules apply. The move gets no judgement, and the accuracy does not change. The board lets you play only the acceptable moves, so the line does not check the move again.
 
 ### End rules
-`LineState.afterYourMove()` holds the end rules. `JudgeYourMove` and your second move use it:
+`LineState.continueWith(status)` holds the end rules. `JudgeYourMove` and your second move use it with `waitingForReply`. `PlayReply` uses it with `checkingPosition`:
 
-- If the move on the board gives checkmate, the line ends and the message gets `Checkmate.` at its end.
-- If not, the line ends after your last move (move number `moves`). The line keeps the length in `LineState.lineLength`.
-- In all other conditions the status is `waitingForReply`.
+- If the move on the board gives checkmate, the line ends and the message gets `Checkmate.` at its end. The eval is 10000 when White gives mate and -10000 when Black gives mate.
+- If the move on the board gives stalemate, the line ends and the message gets `Stalemate.` at its end. The eval is 0.
+- In all other conditions, the line continues with the status.
+
+A checkmate or a stalemate also gets `lines: []`. Thus the engine gets no position without legal moves. The line does not check for other draws. A line also ends when the source of the replies has no more games (see `PlayReply`).
 
 ## Scores
 
@@ -95,7 +97,7 @@ The line keeps the accuracy: `correct` and `checked`. `StartLine` sets both to 0
 - `fen`: the position.
 - `percent`: the % of a reply of the line, or `null`. Your moves and variation moves have `null`.
 - `eval`: the eval from the White side, or `null`.
-- `lines`: the engine lines of the position, or `null` when the engine did not examine it. An `EngineLine` is `{ eval, sans }`: the eval from the White side and the moves in SAN. A maximum of 3 lines, best first. `[]` for a position without legal moves. Each new node gets `null`, except a checkmate or a stalemate in a variation. See [Engine lines in explore mode](superpowers/specs/2026-10-25-engine-lines-design.md).
+- `lines`: the engine lines of the position, or `null` when the engine did not examine it. An `EngineLine` is `{ eval, sans }`: the eval from the White side and the moves in SAN. A maximum of 3 lines, best first. `[]` for a position without legal moves. Each new node gets `null`, except a checkmate or a stalemate. See [Engine lines in explore mode](superpowers/specs/2026-10-25-engine-lines-design.md).
 - `main`: `true` for the positions of the line.
 
 The main nodes are the line: the start position, your moves and the replies. `current` is the id of the last main node. `chess` stays for the rules of the line, and its position is the position of `current`. In this page, "the eval" is the eval of the `current` node. Each rule that sets the eval sets this node. The eval of your first move stays `null`, because the line does not judge your first move. For Black, the eval of the start position stays `null`, because the engine does not examine the start position.
