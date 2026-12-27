@@ -13,24 +13,32 @@ body {
   outline-offset: 2px;
 }
 
+/* On a big screen, only the board grows. The panel keeps its text and gets 320 to 480 pixels.
+   The board fills the height of the window without the margins of the body (2 × 8 pixels),
+   and the width that the eval bar (24), the gap (16), the panel and the margins leave. */
 #app {
+  --panel-width: clamp(320px, 25vw, 480px);
+  --board-size: max(400px, min(100vh - 16px, 100vw - 56px - var(--panel-width)));
   display: flex;
+  justify-content: center;
   gap: var(--space-4);
 }
 
 #board {
-  width: 400px;
-  height: 400px;
+  width: var(--board-size);
+  height: var(--board-size);
 }
 
+/* The rank numbers of chessground go past the bottom of the board. When the board fills the height of the window, the page would scroll. */
 #boardRow {
   display: flex;
+  overflow-y: clip;
 }
 
 #evalBar {
   position: relative;
   width: 24px;
-  height: 400px;
+  height: var(--board-size);
   background: var(--surface-300);
   display: flex;
   flex-direction: column-reverse;
@@ -78,36 +86,21 @@ body {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: 320px;
-  height: 400px;
+  width: var(--panel-width);
+  height: var(--board-size);
   padding: var(--space-2);
   border-radius: var(--radius-md);
   background: var(--surface-200);
 }
 
-#settings {
+#top {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: var(--space-2);
   margin-bottom: var(--space-2);
 }
 
-#settings input,
-#settings select {
-  padding: 2px var(--space-1);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-300);
-  color: var(--ink);
-  font: inherit;
-}
-
-#settings input {
-  width: 56px;
-}
-
-#settings button {
+#newLine {
   padding: var(--space-1) var(--space-4);
   border: none;
   border-radius: var(--radius-sm);
@@ -118,9 +111,98 @@ body {
   cursor: pointer;
 }
 
-#settings button:disabled {
+#newLine:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+#navigation {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+#navigation button {
+  flex: 1;
+  padding: var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-300);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+#tools {
+  display: flex;
+  gap: var(--space-1);
+}
+
+#cog,
+#copyPgn,
+#settings input,
+#settings select {
+  padding: 2px var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-300);
+  color: var(--ink);
+  font: inherit;
+}
+
+#cog,
+#copyPgn {
+  display: flex;
+  cursor: pointer;
+}
+
+#settings,
+#moveMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-300);
+  color: var(--ink);
+}
+
+#settings:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+#settings label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+#settings input {
+  width: 56px;
+}
+
+#settings #username {
+  width: 120px;
+}
+
+#settings #sound {
+  width: auto;
+  accent-color: var(--oak);
+}
+
+#settings label[hidden] {
+  display: none;
+}
+
+#moveMenu button {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 #moveList {
@@ -144,9 +226,45 @@ body {
   cursor: pointer;
 }
 
+.variations {
+  padding-left: var(--space-4);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.variations .number:not(:empty) {
+  margin-right: var(--space-1);
+}
+
 .percent {
   margin-left: 6px;
   font-size: 0.75em;
+  color: var(--ink-muted);
+}
+
+#engineLines {
+  margin-top: var(--space-2);
+}
+
+#engineLines p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.engineLine {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.engineLine .score {
+  display: inline-block;
+  width: 48px;
+  font: 600 12px/16px var(--font-label);
+  letter-spacing: 0.08em;
+}
+
+.engineLine .moves {
   color: var(--ink-muted);
 }
 
@@ -157,4 +275,28 @@ body {
 
 .move.viewed .percent {
   color: var(--on-accent);
+}
+
+/* The mobile view. The desktop view needs 24 + 400 + 16 + 320 pixels and the margins of the body. */
+@media (max-width: 760px) {
+  #app {
+    --board-size: min(400px, 100vw - 40px);
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+  }
+
+  /* The file letters of chessground go 24 pixels past the right side of the board. */
+  #boardRow {
+    overflow-x: clip;
+  }
+
+  #panel {
+    width: calc(var(--board-size) + 24px);
+    height: auto;
+  }
+
+  #moveList {
+    max-height: 240px;
+  }
 }

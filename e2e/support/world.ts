@@ -3,30 +3,69 @@ import { chromium, type Browser, type BrowserContext, type Page } from "playwrig
 import { createServer, type ViteDevServer } from "vite";
 
 const WAIT = 30_000;
+// The statuses in which no answer of the line is pending. When the reply comes, the view goes back to the current position.
+const NO_PENDING_ANSWER = ["Status: your move", "Status: try again", "Status: line ended"];
 
 let server: ViteDevServer;
 let browser: Browser;
 let appUrl: string;
 
-// Runs in the page. It makes the text of the move list, for example "1. e4 e5 (42%) 2. Nf3".
+// Runs in the page. It makes the text of the move list, for example "1. e4 e5 (42%) (1... c5 2. Nf3) 2. Nf3".
 function shownMoves(): string {
-  return [...document.querySelectorAll("#moveList .row")]
-    .flatMap((row) => [
-      row.querySelector(".number")?.textContent ?? "",
-      ...[...row.querySelectorAll(".move")].map((move) => {
-        const percent = move.querySelector(".percent")?.textContent ?? "";
-        return `${move.querySelector(".san")?.textContent ?? ""}${percent === "" ? "" : ` (${percent})`}`;
-      }),
-    ])
+  return [...document.querySelectorAll("#moveList > .row, #moveList > .variations")]
+    .flatMap((item) => {
+      if (item.classList.contains("variations")) {
+        const tokens = [...item.querySelectorAll(":scope > .paren, :scope > .move")].map((token) => token.classList.contains("paren")
+          ? token.textContent ?? ""
+          : [token.querySelector(".number")?.textContent ?? "", token.querySelector(".san")?.textContent ?? ""].filter((part) => part !== "").join(" "));
+        return [tokens.join(" ").replaceAll("( ", "(").replaceAll(" )", ")")];
+      }
+      return [
+        item.querySelector(".number")?.textContent ?? "",
+        ...[...item.querySelectorAll(".move")].map((move) => {
+          const percent = move.querySelector(".percent")?.textContent ?? "";
+          return `${move.querySelector(".san")?.textContent ?? ""}${percent === "" ? "" : ` (${percent})`}`;
+        }),
+      ];
+    })
     .join(" ");
 }
 
 export class AppWorld extends World {
   context!: BrowserContext;
   page!: Page;
+  // The Authorization header of each explorer request, in order.
+  authorizations: string[] = [];
 
   async openApp() {
     await this.page.goto(appUrl);
+  }
+
+  async settingsAreOpen(): Promise<boolean> {
+    return this.page.evaluate(() => document.querySelector("#settings")!.matches(":popover-open"));
+  }
+
+  async openSettings() {
+    if (!(await this.settingsAreOpen())) await this.page.locator("#cog").click();
+  }
+
+  async waitForAuthorization(value: string) {
+    const start = Date.now();
+    while (this.authorizations.at(-1) !== value) {
+      if (Date.now() - start > WAIT) {
+        throw new Error(`The explorer got ${JSON.stringify(this.authorizations.at(-1))}. Wanted: "${value}".`);
+      }
+      await this.page.waitForTimeout(50);
+    }
+  }
+
+  // A navigation before the reply is undone when the reply comes. Thus the scenario must wait for the reply first.
+  async navigate(action: () => Promise<void>) {
+    const status = (await this.page.textContent("#status")) ?? "";
+    if (!NO_PENDING_ANSWER.includes(status)) {
+      throw new Error(`The player navigates while the screen shows "${status}". Wait first, for example with: Then the status is "your move".`);
+    }
+    await action();
   }
 
   async play(move: string) {
@@ -102,15 +141,29 @@ setWorldConstructor(AppWorld);
 setDefaultTimeout(60_000);
 
 BeforeAll({ timeout: 60_000 }, async () => {
-  process.env.VITE_LICHESS_TOKEN = "e2e-token";
   server = await createServer({ server: { port: 0 }, logLevel: "silent" });
   await server.listen();
   appUrl = server.resolvedUrls!.local[0];
   browser = await chromium.launch();
 });
 
-Before(async function (this: AppWorld) {
-  this.context = await browser.newContext();
+// Each scenario starts with a saved token, except the scenarios with the tag @withoutToken.
+Before(async function (this: AppWorld, { pickle }) {
+  this.context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
+  if (!pickle.tags.some((tag) => tag.name === "@withoutToken")) {
+    await this.context.addInitScript(() => {
+      if (localStorage.getItem("lichessToken") === null) localStorage.setItem("lichessToken", "e2e-token");
+    });
+  }
+  // Counts the piece sounds: each sound starts one AudioBufferSourceNode.
+  await this.context.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    Object.assign(window, { pieceSounds: 0 });
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      Object.assign(window, { pieceSounds: (window as unknown as { pieceSounds: number }).pieceSounds + 1 });
+      return start.apply(this, args);
+    };
+  });
   this.page = await this.context.newPage();
 });
 
