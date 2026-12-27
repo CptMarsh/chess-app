@@ -14,7 +14,9 @@ Given("the explorer replies in turn:", async function (this: AppWorld, table: Da
       return route.fulfill({ status: 204, headers: { ...ANY_ORIGIN, "access-control-allow-headers": "authorization" } });
     }
     const fullmove = Number(new URL(request.url()).searchParams.get("fen")!.split(" ")[5]);
-    const [uci, san, percent] = rows[fullmove - 1];
+    const row = rows[fullmove - 1];
+    if (!row) return route.fulfill({ headers: ANY_ORIGIN, json: { white: 0, draws: 0, black: 0, moves: [] } });
+    const [uci, san, percent] = row;
     return route.fulfill({ headers: ANY_ORIGIN, json: { white: 100, draws: 0, black: 0, moves: [{ uci, san, white: Number(percent), draws: 0, black: 0 }] } });
   });
 });
@@ -31,10 +33,6 @@ Given("the player opens the app", async function (this: AppWorld) {
 
 Given("the player chooses the color {string}", async function (this: AppWorld, label: string) {
   await this.page.getByLabel("Color").selectOption({ label });
-});
-
-Given("the player chooses {int} moves", async function (this: AppWorld, moves: number) {
-  await this.page.getByLabel("Moves").fill(String(moves));
 });
 
 Given("the player starts a line with the rating {string}", async function (this: AppWorld, rating: string) {
@@ -66,10 +64,6 @@ Then("the highlighted move is {string}", async function (this: AppWorld, move: s
 
 Then("the board has a {string} on {string}", async function (this: AppWorld, piece: string, square: string) {
   await this.waitForPiece(piece, square);
-});
-
-Then("the Moves field shows {string}", async function (this: AppWorld, moves: string) {
-  assert.equal(await this.page.getByLabel("Moves").inputValue(), moves);
 });
 
 Then("the moves are {string}", async function (this: AppWorld, moves: string) {
@@ -115,4 +109,9 @@ Then("the status is {string}", async function (this: AppWorld, status: string) {
 
 Then("the message is {string}", async function (this: AppWorld, message: string) {
   await this.waitForText("#message", "is", message);
+});
+
+Then("the message ends with {string}", async function (this: AppWorld, ending: string) {
+  const message = (await this.page.textContent("#message")) ?? "";
+  assert.ok(message.endsWith(ending), `#message shows "${message}".`);
 });

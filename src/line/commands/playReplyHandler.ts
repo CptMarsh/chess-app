@@ -26,6 +26,6 @@ export class PlayReplyHandler implements CommandHandler<PlayReply> {
     this.#state.chess.move(uciMove(uci));
     this.#state.percents.push(percent);
     this.#state.evals.push(null);
-    this.#state.status = "checkingPosition";
+    this.#state.continueWith("checkingPosition");
   }
 }

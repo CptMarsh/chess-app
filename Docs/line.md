@@ -1,7 +1,7 @@
 ---
 type: component
 title: Line
-description: The rules of one opening line. The line has the commands and the query on the command and query bus.
+description: The rules of one line. The line has the commands and the query on the command and query bus.
 resource: src/line/line.ts
 tags: [line, chess, rules]
 ---
@@ -18,11 +18,11 @@ Before the first `StartLine`, the board shows the start position, your color is 
 
 | Command | Result |
 |---|---|
-| `StartLine(rating, color, moves)` | Starts a new line at the start position. The line keeps `color` and the length of the line (`moves`). Status: `checkingPosition` for White. Status: `waitingForReply` for Black, because White moves first. The message is empty, there are no arrows and no acceptable moves, the eval of the start position is `null`, and the accuracy is 0 of 0. If the rating is not a whole number of 0 or more, it throws `The rating must be a whole number, 0 or more.` and the state does not change. The line does not keep the rating. It checks the rating first. Then, if `moves` is not a whole number of 2 or more, it throws `The number of moves must be a whole number, 2 or more.` and the state does not change. |
+| `StartLine(rating, color)` | Starts a new line at the start position. The line keeps `color`. The line has no fixed length: it continues while Lichess has games at your level. Status: `checkingPosition` for White. Status: `waitingForReply` for Black, because White moves first. The message is empty, there are no arrows and no acceptable moves, the eval of the start position is `null`, and the accuracy is 0 of 0. If the rating is not a whole number of 0 or more, it throws `The rating must be a whole number, 0 or more.` and the state does not change. The line does not keep the rating. |
 | `JudgePosition(score)` | Sets the eval to `score`, changed to the White side (see "Scores"). Status: `yourMove`. The engine examined the position before your move. |
 | `PlayYourMove(move)` | Plays your move (UCI, for example `e2e4`). It clears the message and the arrows, and adds the `percent` `null` and the eval `null` for your move. When the status is `tryAgain`, see "Your second move". In all other statuses, the status is `waitingForReply` for your first move and `checkingYourMove` for each other move. |
 | `JudgeYourMove(verdict)` | Judges your last move. See "Judging your move". It also sets the eval and the accuracy. Status: `waitingForReply`, `tryAgain` or `ended`. |
-| `PlayReply(replies)` | Picks one reply and plays it. It adds the eval `null` for the reply. It keeps the `percent` of the picked reply. Status: `checkingPosition`. The message stays. Your next move clears it. If `replies` is empty, the line ends with `No games at your level after this position.` |
+| `PlayReply(replies)` | Picks one reply and plays it. It adds the eval `null` for the reply. It keeps the `percent` of the picked reply. Then the end rules apply. Status: `checkingPosition` or `ended`. The message stays. Your next move clears it. If `replies` is empty, the line ends with `No games at your level after this position.` |
 | `StopLine(message)` | Ends the line with the message. Status: `ended`. |
 
 ## How the reply is picked
@@ -64,11 +64,13 @@ When the loss is more than 20, the handler does these steps:
 When the status is `tryAgain`, `PlayYourMove(move)` finds the acceptable move with the same 2 squares as `move` (the first 4 characters of the UCI). It plays that acceptable move, also with its promotion piece. For example, the screen sends `b7a8q`, and the acceptable move `b7a8n` plays `bxa8=N`. It finds the move before it changes the state. The eval is the score of that acceptable move, changed to the White side. The line clears the acceptable moves. Then the end rules apply. The move gets no judgement, and the accuracy does not change. The board lets you play only the acceptable moves, so the line does not check the move again.
 
 ### End rules
-`LineState.afterYourMove()` holds the end rules. `JudgeYourMove` and your second move use it:
+`LineState.continueWith(status)` holds the end rules. `JudgeYourMove` and your second move use it with `waitingForReply`. `PlayReply` uses it with `checkingPosition`:
 
-- If the move on the board gives checkmate, the line ends and the message gets `Checkmate.` at its end.
-- If not, the line ends after your last move (move number `moves`). The line keeps the length in `LineState.lineLength`.
-- In all other conditions the status is `waitingForReply`.
+- If the move on the board gives checkmate, the line ends and the message gets `Checkmate.` at its end. The eval is 10000 when White gives mate and -10000 when Black gives mate.
+- If the move on the board gives stalemate, the line ends and the message gets `Stalemate.` at its end. The eval is 0.
+- In all other conditions, the line continues with the status.
+
+Thus the engine gets no position without legal moves. The line does not check for other draws. A line also ends when Lichess has no more games (see `PlayReply`).
 
 ## Scores
 

@@ -25,7 +25,6 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
       <div id="settings">
         <label>Rating <input id="rating"></label>
         <label>Color <select><option value="white">White</option><option value="black">Black</option></select></label>
-        <label>Moves <input id="movesField" value="10"></label>
         <button>New line</button>
       </div>
       <div id="moveList"></div>
@@ -35,7 +34,6 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
     </div>
   `;
   const rating = root.querySelector<HTMLInputElement>("#rating")!;
-  const movesField = root.querySelector<HTMLInputElement>("#movesField")!;
   const color = root.querySelector("select")!;
   const newLine = root.querySelector("button")!;
   const moveList = root.querySelector<HTMLElement>("#moveList")!;
@@ -62,7 +60,7 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
   });
 
   newLine.addEventListener("click", () => {
-    trainer.start(readNumber(rating.value), color.value as Color, readNumber(movesField.value)).catch((error: Error) => {
+    trainer.start(readNumber(rating.value), color.value as Color).catch((error: Error) => {
       message.textContent = error.message;
     });
   });

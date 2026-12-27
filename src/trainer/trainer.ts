@@ -18,8 +18,8 @@ export class Trainer {
     this.#show = show;
   }
 
-  async start(rating: number, color: Color, moves: number): Promise<void> {
-    this.#bus.send(new StartLine(rating, color, moves));
+  async start(rating: number, color: Color): Promise<void> {
+    this.#bus.send(new StartLine(rating, color));
     this.#rating = rating;
     await this.#guarded(async () => {
       this.#show();

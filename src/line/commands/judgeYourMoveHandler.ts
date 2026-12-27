@@ -1,11 +1,10 @@
 import { Chess } from "chess.js";
 import type { CommandHandler } from "../../bus/bus.ts";
-import type { LineState } from "../lineState.ts";
+import { MATE, type LineState } from "../lineState.ts";
 import type { JudgeYourMove } from "../messages.ts";
 import { uciMove } from "../uciMove.ts";
 
 const ALLOWED_LOSS = 20;
-const MATE = 10000;
 
 export class JudgeYourMoveHandler implements CommandHandler<JudgeYourMove> {
   readonly #state: LineState;
@@ -46,6 +45,6 @@ export class JudgeYourMoveHandler implements CommandHandler<JudgeYourMove> {
     state.eval = state.toWhiteSide(yourScore);
     state.accuracy.checked += 1;
     state.accuracy.correct += 1;
-    state.afterYourMove();
+    state.continueWith("waitingForReply");
   }
 }

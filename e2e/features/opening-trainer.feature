@@ -13,7 +13,6 @@ Feature: Opening trainer
     When the player plays "e2e4"
     Then the moves are "1. e4 e5 (42%)"
     And the status is "your move"
-    And the Moves field shows "10"
     And the page background is "rgb(22, 17, 13)"
     And the font "Karla" is loaded
 
@@ -29,12 +28,12 @@ Feature: Opening trainer
     And the eval bar has a height
     And the eval bar shows a number
 
-  Scenario: The line ends after 5 of your moves
-    Given the player chooses 5 moves
-    And the player starts a line with the rating "1450"
+  Scenario: The line ends when Lichess has no more games
+    Given the player starts a line with the rating "1450"
     When the player plays "e2e4 g1f3 f1b5 b5a4 e1g1"
-    Then the moves are "1. e4 e5 (42%) 2. Nf3 Nc6 (61%) 3. Bb5 a6 (55%) 4. Ba4 Nf6 (48%) 5. O-O"
-    And the status is "line ended"
+    Then the status is "line ended"
+    And the moves are "1. e4 e5 (42%) 2. Nf3 Nc6 (61%) 3. Bb5 a6 (55%) 4. Ba4 Nf6 (48%) 5. O-O"
+    And the message ends with "No games at your level after this position."
 
   Scenario: Lichess does not accept the token
     Given the explorer refuses the token
@@ -59,13 +58,6 @@ Feature: Opening trainer
     Then the eval bar shows no number
     When the player presses "ArrowDown"
     Then the eval bar shows a number
-
-  Scenario: The line ends after the number of moves that you choose
-    Given the player chooses 3 moves
-    And the player starts a line with the rating "1450"
-    When the player plays "e2e4 g1f3 f1b5"
-    Then the moves are "1. e4 e5 (42%) 2. Nf3 Nc6 (61%) 3. Bb5"
-    And the status is "line ended"
 
   Scenario: You move through the moves
     Given the player starts a line with the rating "1450"

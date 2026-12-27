@@ -1,7 +1,7 @@
 ---
 type: component
 title: Trainer screen
-description: The screen of the opening trainer. It shows the rating field, the color field, the moves field, the board, the eval bar with the eval number, the move list, the message, the accuracy and the status.
+description: The screen of the opening trainer. It shows the rating field, the color field, the board, the eval bar with the eval number, the move list, the message, the accuracy and the status.
 resource: src/ui/trainerView.ts
 tags: [ui, screen, chessground]
 ---
@@ -15,7 +15,7 @@ The screen shows the opening trainer in the browser. It holds no chess rules. It
 ```
 +----+------------------+  +---------------------------------+
 |    |                  |  | Rating [1450] Color [White v]   |
-|░░░░|                  |  | Moves [10]          [ New line ]|
+|░░░░|                  |  | [ New line ]                    |
 |▓▓▓▓|      board       |  +---------------------------------+
 |▓▓▓▓|                  |  | 1.  e4         e5   42%         |
 |▓▓▓▓|                  |  | 2.  Nf3       [Nc6] 61%         |
@@ -34,11 +34,10 @@ The screen shows the opening trainer in the browser. It holds no chess rules. It
 |---|---|
 | `#boardRow` | The eval bar and the board, side by side. |
 | `#panel` | The side panel, on the right of `#boardRow`. It is 320 pixels wide and has the height of the board (400 pixels). It holds `#settings`, `#moveList`, `#message`, `#accuracy` and `#status`. |
-| `#settings` | The `Rating`, `Color` and `Moves` fields and the **New line** button. |
+| `#settings` | The `Rating` and `Color` fields and the **New line** button. |
 | `Rating` field | The rating that you type before each line. |
 | `Color` field | A select with `White` and `Black`. White is the default. |
-| `Moves` field | The number of your moves in the line. The start value is `10`. |
-| **New line** button | Starts a new line with the rating, the color and the number of moves. |
+| **New line** button | Starts a new line with the rating and the color. |
 | `#board` | The board (`chessground`), 400 × 400 pixels. The side of the board is the color of the line. |
 | `#evalBar` | A vertical bar on the left of the board, in the same row. It is 24 pixels wide and 400 pixels high. Its dark part is `surface-300`. It holds `#evalBarWhite`. It has `flex-direction: column-reverse`, so the light part starts at the bottom. It has the class `black` when the color is Black. Then the direction is `column`, so the light part starts at the top. |
 | `#evalBarWhite` | The light part of the bar. Its height is 50 % when `shownEval` is `null`, and `evalBarPercent(shownEval)` % in all other conditions. |
@@ -70,7 +69,7 @@ The text is in the `body` style: Karla, 15 pixels, line height 24 pixels. The mo
 
 The fonts come from the npm packages `@fontsource/karla` (weights 400 and 600) and `@fontsource/jetbrains-mono` (weight 600). Vite puts the font files in the build, so the app sends no font request to other sites, and the fonts also work offline.
 
-The board (`chessground.brown.css`) keeps its colors. In `#settings`, the fields are 56 pixels wide, so the 3 fields and **New line** fit on 2 lines.
+The board (`chessground.brown.css`) keeps its colors. In `#settings`, the `Rating` field is 56 pixels wide.
 
 ## The show function
 
@@ -124,7 +123,7 @@ When you drop a piece, the screen sends the move in UCI to `trainer.yourMove`, f
 
 ## New line
 
-**New line** reads the rating field and the `Moves` field with `readNumber`. An empty field gives `NaN`. It reads the color from the `Color` field. Then it calls `trainer.start(rating, color, moves)`. If the promise of `start` rejects, `#message` shows the error message, for example `The rating must be a whole number, 0 or more.` or `The number of moves must be a whole number, 2 or more.`
+**New line** reads the rating field with `readNumber`. An empty field gives `NaN`. It reads the color from the `Color` field. Then it calls `trainer.start(rating, color)`. If the promise of `start` rejects, `#message` shows the error message: `The rating must be a whole number, 0 or more.`
 
 ## Text functions (`src/ui/text.ts`)
 
@@ -158,8 +157,8 @@ When you drop a piece, the screen sends the move in UCI to `trainer.yourMove`, f
 ## Tests
 
 - `src/ui/text.spec.ts` (Vitest) tests the text functions. `src/ui/navigation.spec.ts` tests the navigation functions.
-- `e2e/features/opening-trainer.feature` (Cucumber.js and Playwright) has 7 scenarios. The first scenario also checks that the page background is `rgb(22, 17, 13)` (`surface-100`), and that the font Karla is loaded (`document.fonts`). One scenario is for Black, one for the number of moves, one for a mistake and one for the navigation. The scenario of a mistake checks the fixed message `Ba6 loses 6.4 pawns. Play Nf3, Nc3 or Bc4.` The real Stockfish gives the same scores each time, so this message does not change. Only the scenario of 5 moves and the scenario of 3 moves change the `Moves` field. The other scenarios keep the start value of 10. The Background has the explorer table and opens the app. Each scenario starts the line. The step of an explorer table first removes the earlier explorer route, so the table of a scenario replaces the table of the Background. Playwright gives fixed explorer answers. The test server sets `VITE_LICHESS_TOKEN` to `e2e-token`. Thus the tests need no real token and no network. The real Stockfish runs in the browser.
+- `e2e/features/opening-trainer.feature` (Cucumber.js and Playwright) has 6 scenarios. The first scenario also checks that the page background is `rgb(22, 17, 13)` (`surface-100`), and that the font Karla is loaded (`document.fonts`). One scenario is for Black, one for the end of the Lichess games, one for a mistake and one for the navigation. The scenario of a mistake checks the fixed message `Ba6 loses 6.4 pawns. Play Nf3, Nc3 or Bc4.` The real Stockfish gives the same scores each time, so this message does not change. The Background has the explorer table and opens the app. Each scenario starts the line. The step of an explorer table first removes the earlier explorer route, so the table of a scenario replaces the table of the Background. Playwright gives fixed explorer answers. The test server sets `VITE_LICHESS_TOKEN` to `e2e-token`. Thus the tests need no real token and no network. The real Stockfish runs in the browser.
 - The step `the moves are` waits until the text that `AppWorld.waitForMoves` makes from `#moveList` is the text of the step. For each row, it takes the number, then the SAN of each move, with ` (42%)` after a move with a %. Thus the texts in the feature stay `1. e4 e5 (42%) 2. Nf3`.
 - The navigation scenario uses the steps `the player presses {string}`, `the player presses {string} in the {string} field`, `the player clicks the move {string}`, `the highlighted move is {string}` and `the board has a {string} on {string}`. `AppWorld.waitForPiece(piece, square)` waits until a `cg-board piece` with the classes of the piece (for example `black knight`) has a `translate` on that square. The square math is the inverse of the clicks of `AppWorld.play`.
-- The explorer answer in the e2e tests is one row of the table in the feature. The row is the full move number of the FEN (field 6), counted from 1. The third column of the row is the % of the move. The answer has the position total 100, so the screen shows this %.
+- The explorer answer in the e2e tests is one row of the table in the feature. The row is the full move number of the FEN (field 6), counted from 1. The third column of the row is the % of the move. The answer has the position total 100, so the screen shows this %. When the table has no row for the move number, the answer has no games, and the line ends.
 - `AppWorld.play(move)` waits for `Status: your move` or `Status: try again`. It keeps the move list and the status. Then it clicks the 2 squares (for the Black side of the board, the click position is turned around), and waits until the text of `#moveList` or the status changes. Thus the next move does not start before the screen shows the move. (After a mistake, the move list can stay the same, but the status changes.)

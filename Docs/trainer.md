@@ -16,7 +16,7 @@ The trainer does the async steps of a line in the correct order. It holds no che
 
 | Method | Result |
 |---|---|
-| `start(rating, color, moves)` | It gives a promise. It sends `StartLine(rating, color, moves)`. It keeps the rating for the explorer. Then it calls `show()` and does the prepare steps. For Black, the status is `waitingForReply`, so the prepare steps first ask the explorer for the first White move. If `StartLine` throws an error, the promise rejects with that error, and the trainer does no more steps. |
+| `start(rating, color)` | It gives a promise. It sends `StartLine(rating, color)`. It keeps the rating for the explorer. Then it calls `show()` and does the prepare steps. For Black, the status is `waitingForReply`, so the prepare steps first ask the explorer for the first White move. If `StartLine` throws an error, the promise rejects with that error, and the trainer does no more steps. |
 | `yourMove(move)` | Does the steps below. |
 
 ## Steps of `yourMove`

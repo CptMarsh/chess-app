@@ -1,6 +1,8 @@
 import { Chess } from "chess.js";
 import type { Accuracy, Arrow, Candidate, Color, Status } from "./messages.ts";
 
+export const MATE = 10000;
+
 export class LineState {
   chess = new Chess();
   color: Color = "white";
@@ -10,7 +12,6 @@ export class LineState {
   acceptable: Candidate[] = [];
   evals: (number | null)[] = [null];
   yourMoves = 0;
-  lineLength = 0;
   percents: (number | null)[] = [];
   accuracy: Accuracy = { correct: 0, checked: 0 };
 
@@ -26,13 +27,16 @@ export class LineState {
     return this.color === "white" ? score : -score;
   }
 
-  afterYourMove() {
+  // Ends the line when the last move ended the game. If not, the line continues with the status.
+  continueWith(status: Status) {
     if (this.chess.isCheckmate()) {
+      this.eval = this.chess.turn() === "b" ? MATE : -MATE;
       this.end("Checkmate.");
-    } else if (this.yourMoves === this.lineLength) {
-      this.end("");
+    } else if (this.chess.isStalemate()) {
+      this.eval = 0;
+      this.end("Stalemate.");
     } else {
-      this.status = "waitingForReply";
+      this.status = status;
     }
   }
 

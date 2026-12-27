@@ -26,25 +26,27 @@ export function givenNoLine(random = 0): TestLine {
 
 export function givenANewLine(rating: number, random = 0): TestLine {
   const line = givenNoLine(random);
-  line.bus.send(new StartLine(rating, "white", 5));
+  line.bus.send(new StartLine(rating, "white"));
   line.bus.send(new JudgePosition(0));
   return line;
 }
 
-export function whenYouStartALine(line: TestLine, rating: number, color: Color = "white", moves = 5) {
+export function whenYouStartALine(line: TestLine, rating: number, color: Color = "white") {
   try {
-    line.bus.send(new StartLine(rating, color, moves));
+    line.bus.send(new StartLine(rating, color));
   } catch (error) {
     line.error = error;
   }
 }
 
-export function givenALineAfter(moves: string[]): TestLine {
-  const line = givenANewLine(1450);
+export function givenALineAfter(moves: string[], color: Color = "white"): TestLine {
+  const line = givenNoLine();
+  line.bus.send(new StartLine(1450, color));
+  if (color === "white") line.bus.send(new JudgePosition(0));
   moves.forEach((move, index) => {
-    if (index % 2 === 0) {
+    if (index % 2 === (color === "white" ? 0 : 1)) {
       line.bus.send(new PlayYourMove(move));
-      if (index > 0) line.bus.send(new JudgeYourMove({ candidates: [{ move, score: 0 }], yourScore: 0 }));
+      if (index > 1) line.bus.send(new JudgeYourMove({ candidates: [{ move, score: 0 }], yourScore: 0 }));
     } else {
       line.bus.send(new PlayReply([{ uci: move, san: "", games: 1, percent: 1 }]));
       line.bus.send(new JudgePosition(0));

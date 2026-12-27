@@ -23,7 +23,7 @@ export class PlayYourMoveHandler implements CommandHandler<PlayYourMove> {
     if (state.status === "tryAgain") {
       state.eval = state.toWhiteSide(acceptable!.score);
       state.acceptable = [];
-      state.afterYourMove();
+      state.continueWith("waitingForReply");
     } else {
       state.status = state.yourMoves === 1 ? "waitingForReply" : "checkingYourMove";
     }

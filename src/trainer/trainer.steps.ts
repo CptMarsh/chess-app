@@ -101,16 +101,16 @@ export function givenATrainerWithAFailingExplorer(message: string): TestTrainer 
   return build(defaultAnalysis, defaultScore, () => Promise.reject(new Error(message)));
 }
 
-export async function whenYouStart(test: TestTrainer, rating: number, color: Color = "white", moves = 5) {
+export async function whenYouStart(test: TestTrainer, rating: number, color: Color = "white") {
   try {
-    await test.trainer.start(rating, color, moves);
+    await test.trainer.start(rating, color);
   } catch (error) {
     test.error = error;
   }
 }
 
 export function whenYouStartALineWithoutWaiting(test: TestTrainer, rating: number) {
-  void test.trainer.start(rating, "white", 5);
+  void test.trainer.start(rating, "white");
 }
 
 export async function whenYouPlay(test: TestTrainer, move: string) {

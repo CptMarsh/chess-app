@@ -10,7 +10,7 @@ tags: [spec, opening, trainer, settings, variations, move-tree, refutation, engi
 This spec changes the [Try again, move list, eval number and dark mode](2026-10-24-try-again-move-list-dark-design.md) spec. The parts that this spec does not name stay the same.
 
 ## Goal
-1. The Rating, Color and Moves settings are behind a cog button.
+1. The Rating and Color settings are behind a cog button.
 2. You can explore a line. When a reply surprises you, you go back and play other moves for the two sides. The move list shows these moves as variations, as on Lichess. You can delete a variation.
 3. After a mistake, the screen shows the acceptable moves, as now. It also shows the engine continuation that shows why your move is bad. This continuation is a variation, and you can move through it on the board.
 
@@ -19,7 +19,7 @@ Success: you understand each mistake and each surprise in the app. You do not ne
 ## Decisions
 | Subject | Decision |
 |---|---|
-| Settings | A cog button opens a popover with Rating, Color and Moves. **New line** stays outside the popover. The popover is open when the app starts. |
+| Settings | A cog button opens a popover with Rating and Color. **New line** stays outside the popover. The popover is open when the app starts. |
 | Start of a variation | Drop a piece at a position that is not the current position of the line (Lichess style). There is no Explore button. At the current position, you can start a variation only when the line ended. |
 | When you can explore | Only when the app waits for no answer: in `your move`, `try again` or `line ended`. This is the rule of **New line**. |
 | Variations | A tree. Each new move at a position adds a variation. A variation can have its own variations. |
@@ -115,7 +115,7 @@ Each analysis at depth 16 with 3 lines takes approximately 0.6 s. If you drop ma
 
 #### Cog
 - The top of `#panel` has **New line** and the cog button (`#cog`). The cog is an inline SVG in `currentColor`. It has `aria-label="Settings"`.
-- `#settings` has the `popover` attribute. It holds the Rating, Color and Moves fields. The cog has `popovertarget="settings"`, so a click on the cog opens or closes the popover. A click outside the popover, or the Escape key, closes it. The browser does this.
+- `#settings` has the `popover` attribute. It holds the Rating and Color fields. The cog has `popovertarget="settings"`, so a click on the cog opens or closes the popover. A click outside the popover, or the Escape key, closes it. The browser does this.
 - `mountTrainer` calls `showPopover()`, so the popover is open when the app starts. A click on **New line** is outside the popover, so it closes the popover.
 - The popover is under the cog. It is `surface-300`, with a 1-pixel `line-strong` border, the corners `radius-md` and the padding `space-4`. Each field is on its own line. The cog button has the style of the fields.
 
@@ -189,7 +189,7 @@ Each spec file has a `*.steps.ts` file, as now. We write each case red, then gre
 
 ### E2E (Cucumber and Playwright)
 - The step `the moves are` reads the rows and the variation lines of `#moveList`, in order. A variation line gives its tokens with spaces, for example `(2. Ba6 Nxa6 3. Nf3 d5 4. exd5 e4 5. Ne5)`. Thus the texts of the current scenarios do not change.
-- The steps that use the Rating, Color and Moves fields open the cog first if the popover is closed.
+- The steps that use the Rating and Color fields open the cog first if the popover is closed.
 - New steps: `the player right-clicks the move {string}`, `the player clicks {string}`, `the player clicks the cog`, `the settings are open` and `the settings are closed`.
 
 Scenarios in `e2e/features/opening-trainer.feature`:
