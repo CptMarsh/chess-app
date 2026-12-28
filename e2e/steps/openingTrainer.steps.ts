@@ -56,7 +56,7 @@ Then("the token dialog has no Cancel button", async function (this: AppWorld) {
 });
 
 Then("the token message is {string}", async function (this: AppWorld, message: string) {
-  await this.waitForText("#tokenError", "is", message);
+  await this.waitForText("#tokenError", message);
 });
 
 Then("the explorer got the token {string}", async function (this: AppWorld, token: string) {
@@ -126,7 +126,7 @@ Then("the settings have the fields {string}", async function (this: AppWorld, fi
 });
 
 Then("the highlighted move is {string}",async function (this: AppWorld, move: string) {
-  await this.waitForText("#moveList .viewed .san", "is", move);
+  await this.waitForText("#moveList .viewed .san", move);
 });
 
 Then("the board has a {string} on {string}", async function (this: AppWorld, piece: string, square: string) {
@@ -156,7 +156,7 @@ Then("the eval bar shows a number", async function (this: AppWorld) {
 });
 
 Then("the eval bar shows no number", async function (this: AppWorld) {
-  await this.waitForText("#evalBarText", "is", "");
+  await this.waitForText("#evalBarText", "");
 });
 
 Then("the eval bar has a height", async function (this: AppWorld) {
@@ -177,15 +177,15 @@ Then("the font {string} is loaded", async function (this: AppWorld, family: stri
 });
 
 Then("the accuracy is {string}", async function (this: AppWorld, accuracy: string) {
-  await this.waitForText("#accuracy", "is", `Accuracy: ${accuracy}`);
+  await this.waitForText("#accuracy", `Accuracy: ${accuracy}`);
 });
 
 Then("the status is {string}", async function (this: AppWorld, status: string) {
-  await this.waitForText("#status", "is", `Status: ${status}`);
+  await this.waitForText("#status", `Status: ${status}`);
 });
 
 Then("the message is {string}", async function (this: AppWorld, message: string) {
-  await this.waitForText("#message", "is", message);
+  await this.waitForText("#message", message);
 });
 
 Then("the message ends with {string}", async function (this: AppWorld, ending: string) {

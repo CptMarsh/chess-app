@@ -85,8 +85,10 @@ export function givenATrainerWhoseAnalysisFailsAfter(calls: number, message: str
   return build((test, fen) => test.analyseCalls.length > calls ? Promise.reject(new Error(message)) : defaultAnalysis(test, fen), defaultScore, defaultReplies);
 }
 
+// The engine gives only the candidates that are legal in the position.
 export function givenATrainerWithCandidates(candidates: Candidate[]): TestTrainer {
-  return build(() => Promise.resolve(candidates), defaultScore, defaultReplies);
+  const legal = (fen: string) => new Chess(fen).moves({ verbose: true }).map(({ lan }) => lan);
+  return build((_test, fen) => Promise.resolve(candidates.filter(({ move }) => legal(fen).includes(move))), defaultScore, defaultReplies);
 }
 
 export function givenATrainerThatHoldsItsAnswers(): TestTrainer {

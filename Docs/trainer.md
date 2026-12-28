@@ -25,16 +25,13 @@ The trainer does the async steps of a line in the correct order. It holds no che
 
 1. Ask `CurrentLine` for the FEN before your move.
 2. Send `PlayYourMove(move)`. Then call `show()`.
-3. If the status is `checkingYourMove`: your candidate is the kept candidate with the `move` of `move`. If there is none, your candidate comes from `engine.score(fenBefore, move)`. Then send `JudgeYourMove({ candidates, yourScore, yourLine })` with the kept candidates, and the `score` and the `line` of your candidate. After a bad move, the line puts `yourLine` in the tree as the refutation.
+3. If the status is `checkingYourMove`: your candidate is the kept candidate with the `move` of `move`. If there is none, your candidate comes from `engine.score(fenBefore, move)`. Then send `JudgeYourMove({ candidates, yourScore, yourLine })` with the kept candidates, and the `score` and the `line` of your candidate. After a mistake, the line puts `yourLine` in the tree as the continuation.
 4. If the status is not `ended`: do the prepare steps.
 
 Your first move gets no judgement, also for Black. The explorer and the engine are not asked after the line ends.
 
 ### A mistake
-A mistake needs no special step in the trainer:
-
-1. After `JudgeYourMove`, the status is `tryAgain`. The prepare steps do nothing, so the trainer stops.
-2. Your second move calls `yourMove` again. `PlayYourMove` sets the status to `waitingForReply` or `ended`. Thus there is no judgement, and the prepare steps get the reply.
+A mistake needs no special step in the trainer. After `JudgeYourMove`, the status is `waitingForReply`, as after a good move. Thus the prepare steps get the reply. If the move ended the game, the status is `ended`.
 
 ## Steps of `exploreMove`
 
@@ -43,7 +40,7 @@ A mistake needs no special step in the trainer:
 3. Call `show()`. Steps 1 to 3 run before the first `await`. Thus, when the call gives its promise, the new node is in the tree, and the screen can show it.
 4. If the eval of that child is `null`: get the candidates from `engine.analyse(fen)` with the `fen` of the child. Then send `JudgeVariationPosition(child.id, candidates[0].score)` and `KeepEngineLines(child.id, candidates)`, and call `show()`.
 
-A child with an eval needs no engine: a checkmate, a stalemate, a node of a refutation, or a move that you played before. `exploreMove` does not change the kept candidates of the line. Lichess has no part in an exploration. The engine does one request at a time, so an exploration and the steps of the line never use the engine at the same time.
+A child with an eval needs no engine: a checkmate, a stalemate, a node of a continuation, or a move that you played before. `exploreMove` does not change the kept candidates of the line. Lichess has no part in an exploration. The engine does one request at a time, so an exploration and the steps of the line never use the engine at the same time.
 
 ## Steps of `examine`
 

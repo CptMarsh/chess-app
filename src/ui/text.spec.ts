@@ -52,7 +52,7 @@ test("A nested variation comes right after the move that it is an alternative to
 test("The evals of a path go from the start position to the node", () => thenThePathEvalsAre(
   [[0, null, "", true, null, 20], [1, 0, "e2e4", true, null, null], [2, 1, "e7e5", true, 42, 30], [3, 1, "c7c5", false, null, 50]], 3, [20, null, 50]));
 test.each([
-  ["yourMove", "your move"], ["tryAgain", "try again"], ["checkingPosition", "checking the position"], ["checkingYourMove", "checking your move"],
+  ["yourMove", "your move"], ["checkingPosition", "checking the position"], ["checkingYourMove", "checking your move"],
   ["waitingForReply", "waiting for the reply"], ["ended", "line ended"],
 ])("The status %s is shown as %j", (status, text) => thenTheStatusTextIs(status as Status, text));
 test.each([[null, ""], [10000, "M"], [-10000, "M"], [30, "0.3"], [-120, "1.2"], [0, "0.0"], [-4, "0.0"]])(

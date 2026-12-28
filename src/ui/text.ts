@@ -3,7 +3,6 @@ import type { Sound } from "../sound/sound.ts";
 
 const STATUS_TEXT: Record<Status, string> = {
   yourMove: "your move",
-  tryAgain: "try again",
   checkingPosition: "checking the position",
   checkingYourMove: "checking your move",
   waitingForReply: "waiting for the reply",

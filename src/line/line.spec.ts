@@ -22,7 +22,6 @@ import {
   givenNoLine,
   thenTheEvalsAre,
   thenTheFenAfterMoveIs,
-  thenTheLegalMovesAre,
   thenTheLegalMovesFrom,
   thenTheLineThrew,
   thenTheLineIs,
@@ -45,7 +44,7 @@ const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
 test("Before the first line, the board is locked", () => {
   const line = givenNoLine();
-  thenTheLineIs(line, { fen: START, moves: [], status: "ended", color: "white", message: "", arrows: [], eval: null, accuracy: { correct: 0, checked: 0 } });
+  thenTheLineIs(line, { fen: START, moves: [], status: "ended", color: "white", message: "", eval: null, accuracy: { correct: 0, checked: 0 } });
   thenTheEvalsAre(line, null, []);
   thenThereAreNoLegalMoves(line);
 });
@@ -53,7 +52,7 @@ test("Before the first line, the board is locked", () => {
 test("A new line starts at the start position", () => {
   const line = givenNoLine();
   whenYouStartALine(line, 1450);
-  thenTheLineIs(line, { fen: START, moves: [], status: "checkingPosition", message: "", arrows: [], eval: null });
+  thenTheLineIs(line, { fen: START, moves: [], status: "checkingPosition", message: "", eval: null });
   thenThereAreNoLegalMoves(line);
 });
 
@@ -144,14 +143,14 @@ test("The best move gets 'Best move.'", () => {
   const line = givenALineAfter(["e2e4", "e7e5"]);
   whenYouPlay(line, "g1f3");
   whenTheEngineGives(line, verdict("g1f3", 30, 30));
-  thenTheLineIs(line, { moves: ["e4", "e5", "Nf3"], status: "waitingForReply", message: "Best move.", arrows: [], eval: 30 });
+  thenTheLineIs(line, { moves: ["e4", "e5", "Nf3"], status: "waitingForReply", message: "Best move.", eval: 30 });
 });
 
 test("A move that loses 20 centipawns or less stays", () => {
   const line = givenALineAfter(["e2e4", "e7e5"]);
   whenYouPlay(line, "b1c3");
   whenTheEngineGives(line, verdict("g1f3", 30, 10));
-  thenTheLineIs(line, { moves: ["e4", "e5", "Nc3"], message: "Good. The best move was Nf3.", arrows: [], eval: 10 });
+  thenTheLineIs(line, { moves: ["e4", "e5", "Nc3"], message: "Good. The best move was Nf3.", eval: 10 });
 });
 
 const candidates = (...pairs: [string, number][]) => pairs.map(([move, score]) => ({ move, score, line: [move] }));
@@ -163,48 +162,66 @@ const playAMistakeAfterE5 = () => {
   return line;
 };
 
-test("A mistake takes back your move and asks for an acceptable move", () => {
+test("A mistake stays in the line, and the line waits for the reply", () => {
   const line = playAMistakeAfterE5();
   thenTheLineIs(line, {
-    moves: ["e4", "e5"], status: "tryAgain", eval: 30, accuracy: { correct: 0, checked: 1 },
-    message: "Ba6 loses 2.8 pawns. Play Nf3 or Nc3.", arrows: [{ from: "g1", to: "f3" }, { from: "b1", to: "c3" }],
+    moves: ["e4", "e5", "Ba6"], status: "waitingForReply", eval: -250, accuracy: { correct: 0, checked: 1 },
+    message: "Ba6 loses 2.8 pawns. The best moves were Nf3 and Nc3.",
   });
-  thenTheLegalMovesAre(line, { g1: ["f3"], b1: ["c3"] });
-  thenTheMovesAre(line, [{ san: "e4", percent: null }, { san: "e5", percent: 1 }]);
-  thenTheEvalsAre(line, 0, [null, 30]);
+  thenThereAreNoLegalMoves(line);
+  thenTheEvalsAre(line, 0, [null, 0, -250]);
+  thenTheCurrentNodeIsTheLastMainNode(line);
+});
+
+test("After a mistake and the reply, you can play each legal move, and the message stays", () => {
+  const line = playAMistakeAfterE5();
+  whenTheReplyIsPickedFrom(line, [{ uci: "g8f6", san: "Nf6", games: 1, percent: 10 }]);
+  whenTheEngineExamines(line, 100);
+  thenTheLineIs(line, {
+    moves: ["e4", "e5", "Ba6", "Nf6"], status: "yourMove", eval: 100,
+    message: "Ba6 loses 2.8 pawns. The best moves were Nf3 and Nc3.",
+  });
+  thenTheLegalMovesFrom(line, "a6", ["b7", "b5", "c4", "d3", "e2", "f1"]);
 });
 
 test.each([
-  [candidates(["g1f3", 30], ["b1c3", 0]), "Ba6 loses 2.8 pawns. Play Nf3."],
-  [candidates(["g1f3", 30], ["b1c3", 20], ["f1c4", 10]), "Ba6 loses 2.8 pawns. Play Nf3, Nc3 or Bc4."],
-])("The message names each acceptable move: %j", (list, message) => {
+  [candidates(["g1f3", 30], ["b1c3", 0]), "Ba6 loses 2.8 pawns. The best move was Nf3."],
+  [candidates(["g1f3", 30], ["b1c3", 20], ["f1c4", 10]), "Ba6 loses 2.8 pawns. The best moves were Nf3, Nc3 and Bc4."],
+])("The message names each best move: %j", (list, message) => {
   const line = givenALineAfter(["e2e4", "e7e5"]);
   whenYouPlay(line, "f1a6");
   whenTheEngineGives(line, { candidates: list, yourScore: -250, yourLine: ["f1a6"] });
-  thenTheLineIs(line, { status: "tryAgain", message });
+  thenTheLineIs(line, { message });
 });
 
-test("A move that allows mate asks for an acceptable move", () => {
+test("A move that allows mate stays, and the mate ends the line", () => {
   const line = givenALineAfter(["f2f3", "e7e5"]);
   whenYouPlay(line, "g2g4");
-  whenTheEngineGives(line, { candidates: candidates(["e2e4", -50]), yourScore: -10000, yourLine: ["g2g4"] });
-  thenTheLineIs(line, { moves: ["f3", "e5"], status: "tryAgain", message: "g4 allows mate. Play e4." });
+  whenTheEngineGives(line, { candidates: candidates(["e2e4", -50]), yourScore: -10000, yourLine: ["g2g4", "d8h4"] });
+  thenTheLineIs(line, { moves: ["f3", "e5", "g4"], status: "waitingForReply", message: "g4 allows mate. The best move was e4." });
+  whenTheReplyIsPickedFrom(line, [{ uci: "d8h4", san: "Qh4#", games: 1, percent: 1 }]);
+  thenTheLineIs(line, { status: "ended", eval: -10000, message: "g4 allows mate. The best move was e4. Checkmate." });
 });
 
-test("A move that misses a mate asks for the mate, and the mate ends the line", () => {
+test("A move that misses a mate stays", () => {
   const line = givenALineAfter(["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6"]);
   whenYouPlay(line, "d2d3");
   whenTheEngineGives(line, { candidates: candidates(["h5f7", 10000]), yourScore: 300, yourLine: ["d2d3"] });
-  thenTheLineIs(line, { status: "tryAgain", message: "d3 misses a mate. Play Qxf7#." });
-  whenYouPlay(line, "h5f7");
-  thenTheLineIs(line, { status: "ended", message: "Checkmate." });
+  thenTheLineIs(line, { status: "waitingForReply", message: "d3 misses a mate. The best move was Qxf7#." });
+});
+
+test("A mistake that gives stalemate ends the line", () => {
+  const line = givenALineAfter(BEFORE_STALEMATE);
+  whenYouPlay(line, "c8e6");
+  whenTheEngineGives(line, { candidates: candidates(["c8b8", 900]), yourScore: 0, yourLine: ["c8e6"] });
+  thenTheLineIs(line, { status: "ended", message: "Qe6 loses 9.0 pawns. The best move was Qb8. Stalemate.", eval: 0 });
 });
 
 test("A good move that is the 2nd candidate stays", () => {
   const line = givenALineAfter(["e2e4", "e7e5"]);
   whenYouPlay(line, "b1c3");
   whenTheEngineGives(line, { candidates: candidates(["g1f3", 30], ["b1c3", 20]), yourScore: 20, yourLine: ["b1c3"] });
-  thenTheLineIs(line, { moves: ["e4", "e5", "Nc3"], status: "waitingForReply", message: "Good. The best move was Nf3.", arrows: [] });
+  thenTheLineIs(line, { moves: ["e4", "e5", "Nc3"], status: "waitingForReply", message: "Good. The best move was Nf3." });
 });
 
 test("The message stays after the reply", () => {
@@ -213,42 +230,6 @@ test("The message stays after the reply", () => {
   whenTheEngineGives(line, verdict("g1f3", 30, 10));
   whenTheReplyIsPickedFrom(line, [{ uci: "b8c6", san: "Nc6", games: 1, percent: 1 }]);
   thenTheLineIs(line, { status: "checkingPosition", message: "Good. The best move was Nf3." });
-});
-
-test("Your second move gets the eval of its candidate and no check", () => {
-  const line = playAMistakeAfterE5();
-  whenYouPlay(line, "b1c3");
-  thenTheLineIs(line, {
-    moves: ["e4", "e5", "Nc3"], status: "waitingForReply", message: "", arrows: [], eval: 20, accuracy: { correct: 0, checked: 1 },
-  });
-  thenTheMovesAre(line, [{ san: "e4", percent: null }, { san: "e5", percent: 1 }, { san: "Nc3", percent: null }]);
-  thenTheEvalsAre(line, 0, [null, 30, 20]);
-});
-
-test("A promotion can be an acceptable move", () => {
-  const line = givenALineAfter(["e2e4", "d7d5", "e4d5", "c7c6", "d5c6", "g8f6", "c6b7", "b8c6"]);
-  whenYouPlay(line, "a2a3");
-  whenTheEngineGives(line, { candidates: candidates(["b7a8q", 900]), yourScore: 0, yourLine: ["a2a3"] });
-  thenTheLineIs(line, { status: "tryAgain", message: "a3 loses 9.0 pawns. Play bxa8=Q.", arrows: [{ from: "b7", to: "a8" }] });
-  thenTheLegalMovesAre(line, { b7: ["a8"] });
-  whenYouPlay(line, "b7a8q");
-  thenTheLineIs(line, { status: "waitingForReply", eval: 900 });
-});
-
-test("Your second move plays the piece of its acceptable promotion", () => {
-  const line = givenALineAfter(["e2e4", "d7d5", "e4d5", "c7c6", "d5c6", "g8f6", "c6b7", "b8c6"]);
-  whenYouPlay(line, "a2a3");
-  whenTheEngineGives(line, { candidates: candidates(["b7a8n", 900]), yourScore: 0, yourLine: ["a2a3"] });
-  whenYouPlay(line, "b7a8q");
-  thenTheLineIs(line, { moves: ["e4", "d5", "exd5", "c6", "dxc6", "Nf6", "cxb7", "Nc6", "bxa8=N"], status: "waitingForReply", eval: 900 });
-});
-
-test("A new line clears the acceptable moves", () => {
-  const line = playAMistakeAfterE5();
-  whenYouStartALine(line, 1450);
-  whenTheEngineExamines(line, 0);
-  thenTheLineIs(line, { arrows: [], status: "yourMove" });
-  thenTheLegalMovesFrom(line, "e2", ["e3", "e4"]);
 });
 
 test("Castling is compared as e1g1", () => {
@@ -328,16 +309,14 @@ test("For Black, the eval is from the White side", () => {
   thenTheLineIs(line, { eval: -25, message: "Best move.", accuracy: { correct: 1, checked: 1 } });
 });
 
-test("For Black, the eval of the second move is from the White side", () => {
+test("For Black, the eval of a mistake is from the White side", () => {
   const line = playTheBlackSequence();
   whenYouPlay(line, "e7e5");
   whenTheReplyIsPickedFrom(line, [{ uci: "g1f3", san: "Nf3", games: 1, percent: 1 }]);
   whenTheEngineExamines(line, -30);
   whenYouPlay(line, "f8a3");
   whenTheEngineGives(line, { candidates: candidates(["b8c6", 25], ["g8f6", 15]), yourScore: -300, yourLine: ["f8a3"] });
-  thenTheLineIs(line, { eval: -25, status: "tryAgain" });
-  whenYouPlay(line, "g8f6");
-  thenTheLineIs(line, { eval: -15 });
+  thenTheLineIs(line, { eval: 300, status: "waitingForReply" });
 });
 
 test("For Black, no games for the start position ends the line", () => {
@@ -350,7 +329,7 @@ test("For Black, no games for the start position ends the line", () => {
 test("A new White line after a Black line starts clean", () => {
   const line = playTheBlackSequence();
   whenYouStartALine(line, 1450, "white");
-  thenTheLineIs(line, { color: "white", moves: [], status: "checkingPosition", message: "", arrows: [], eval: null, accuracy: { correct: 0, checked: 0 } });
+  thenTheLineIs(line, { color: "white", moves: [], status: "checkingPosition", message: "", eval: null, accuracy: { correct: 0, checked: 0 } });
   thenTheEvalsAre(line, null, []);
 });
 
@@ -516,9 +495,9 @@ test("You can explore at the current position when the line ended", () => {
   thenTheExploreMovesFrom(line, currentOf(line), "e7", ["e6", "e5"]);
 });
 
-test.each(["yourMove", "tryAgain"] as const)("In %s, you cannot explore at the current position, but at an old position", (status) => {
-  const line = status === "yourMove" ? lineAfterE5() : playAMistakeAfterE5();
-  thenTheLineIs(line, { status });
+test("In yourMove, you cannot explore at the current position, but at an old position", () => {
+  const line = lineAfterE5();
+  thenTheLineIs(line, { status: "yourMove" });
   thenThereAreNoExploreMoves(line, currentOf(line));
   thenTheExploreMovesFrom(line, idOf(line, "e4"), "c7", ["c6", "c5"]);
 });
@@ -550,17 +529,51 @@ test("A promotion gives its target square one time", () => {
 
 const yourLine = ["f1a6", "b8a6", "g1f3", "d7d5", "e4d5", "e5e4", "f3e5", "g8f6", "e1g1"];
 
-test("A bad move becomes a variation with 6 moves of its line, and they get the eval of your move", () => {
+const playAMistakeWithItsLine = () => {
   const line = lineAfterE5();
   whenYouPlay(line, "f1a6");
   whenTheEngineGives(line, { candidates: candidates(["g1f3", 30], ["b1c3", 20], ["f1c4", 5]), yourScore: -624, yourLine });
-  thenTheChildrenAre(line, idOf(line, "e4", "e5"), [{ san: "Ba6", main: false }]);
-  thenTheVariationLineIs(line, idOf(line, "e4", "e5"), ["Ba6", "Nxa6", "Nf3", "d5", "exd5", "e4", "Ne5"]);
-  for (const sans of [["Ba6"], ["Ba6", "Nxa6"], ["Ba6", "Nxa6", "Nf3", "d5", "exd5", "e4", "Ne5"]]) {
-    thenTheNodeIs(line, idOf(line, "e4", "e5", ...sans), { eval: -624, main: false, percent: null });
+  return line;
+};
+
+test("After a bad move, 6 moves of its line are a variation, and they get the eval of your move", () => {
+  const line = playAMistakeWithItsLine();
+  thenTheChildrenAre(line, idOf(line, "e4", "e5"), [{ san: "Ba6", main: true }]);
+  thenTheVariationLineIs(line, idOf(line, "e4", "e5", "Ba6"), ["Nxa6", "Nf3", "d5", "exd5", "e4", "Ne5"]);
+  for (const sans of [["Nxa6"], ["Nxa6", "Nf3", "d5", "exd5", "e4", "Ne5"]]) {
+    thenTheNodeIs(line, idOf(line, "e4", "e5", "Ba6", ...sans), { eval: -624, main: false, percent: null });
   }
-  thenTheLineIs(line, { moves: ["e4", "e5"], status: "tryAgain", eval: 30 });
+});
+
+test("A different reply comes before the line of a bad move", () => {
+  const line = playAMistakeWithItsLine();
+  whenTheReplyIsPickedFrom(line, [{ uci: "g8f6", san: "Nf6", games: 1, percent: 10 }]);
+  thenTheChildrenAre(line, idOf(line, "e4", "e5", "Ba6"), [{ san: "Nf6", main: true }, { san: "Nxa6", main: false }]);
+});
+
+test("A reply from the line of a bad move becomes a move of the line", () => {
+  const line = playAMistakeWithItsLine();
+  whenYouDelete(line, idOf(line, "e4", "e5", "Ba6", "Nxa6", "Nf3", "d5"));
+  whenTheReplyIsPickedFrom(line, [{ uci: "b8a6", san: "Nxa6", games: 1, percent: 90 }]);
+  whenTheEngineExamines(line, -600);
+  thenTheChildrenAre(line, idOf(line, "e4", "e5", "Ba6"), [{ san: "Nxa6", main: true }]);
+  thenTheNodeIs(line, currentOf(line), { san: "Nxa6", percent: 90, eval: -600 });
+  thenTheChildrenAre(line, currentOf(line), [{ san: "Nf3", main: false }]);
+  whenYouPlay(line, "g1f3");
+  thenTheLineIs(line, { moves: ["e4", "e5", "Ba6", "Nxa6", "Nf3"], status: "checkingYourMove" });
+  thenTheChildrenAre(line, idOf(line, "e4", "e5", "Ba6", "Nxa6"), [{ san: "Nf3", main: true }]);
   thenTheCurrentNodeIsTheLastMainNode(line);
+});
+
+test("A second bad move does not add a move that its position already has", () => {
+  const line = playAMistakeWithItsLine();
+  whenTheReplyIsPickedFrom(line, [{ uci: "b8a6", san: "Nxa6", games: 1, percent: 90 }]);
+  whenTheEngineExamines(line, -500);
+  whenYouPlay(line, "g1f3");
+  whenTheEngineGives(line, { candidates: candidates(["b1c3", -500]), yourScore: -624, yourLine: ["g1f3", "d7d5", "b1c3"] });
+  const at = idOf(line, "e4", "e5", "Ba6", "Nxa6", "Nf3");
+  thenTheChildrenAre(line, at, [{ san: "d5", main: false }]);
+  thenTheChildrenAre(line, idOf(line, "e4", "e5", "Ba6", "Nxa6", "Nf3", "d5"), [{ san: "exd5", main: false }, { san: "Nc3", main: false }]);
 });
 
 test("For Black, the moves of a bad move get its eval from the White side", () => {
@@ -577,14 +590,7 @@ test("A shorter line of a bad move gives fewer nodes", () => {
   const line = lineAfterE5();
   whenYouPlay(line, "f1a6");
   whenTheEngineGives(line, { candidates: candidates(["g1f3", 30]), yourScore: -624, yourLine: ["f1a6", "b8a6"] });
-  thenTheVariationLineIs(line, idOf(line, "e4", "e5"), ["Ba6", "Nxa6"]);
-});
-
-test("After a mistake, the acceptable move is the first child", () => {
-  const line = playAMistakeAfterE5();
-  whenYouPlay(line, "g1f3");
-  thenTheChildrenAre(line, idOf(line, "e4", "e5"), [{ san: "Nf3", main: true }, { san: "Ba6", main: false }]);
-  thenTheCurrentNodeIsTheLastMainNode(line);
+  thenTheVariationLineIs(line, idOf(line, "e4", "e5", "Ba6"), ["Nxa6"]);
 });
 
 test("A good move does not use its line", () => {
