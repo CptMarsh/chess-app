@@ -23,15 +23,15 @@ The screen shows the opening trainer in the browser. It holds no chess rules. It
 |    |                  |  |               +----------------+|
 +----+------------------+  | 1.  e4         e5   42%         |
                            | 2.  Nf3       [Nc6] 61%         |
-                           |   (2. Ba6 Nxa6 3. Nf3 d5)       |
+                           |   (2... d6 10% 3. d4 exd4)      |
                            | [ ⏮ ] [ ◀ ] [ ▶ ] [ ⏭ ]         |
                            | +0.3 2. Nf3 Nc6 3. Bb5 a6 4. …  |
                            | +0.2 2. Bc4 Nf6 3. d3 Bc5 4. …  |
                            | +0.1 2. Nc3 Nf6 3. f4 d5 4. …   |
-                           | Bc4 loses 0.8 pawns.            |
-                           | Play Bb5 or d4.                 |
+                           | Nf3 loses 0.8 pawns.            |
+                           | The best moves were Nc3 and d4. |
                            | Accuracy: 7 of 9 correct (78%)  |
-                           | Status: try again               |
+                           | Status: your move               |
                            +---------------------------------+
 ```
 
@@ -97,7 +97,7 @@ The board (`chessground.brown.css`) keeps its colors. In `#settings`, the `Ratin
 - The variations of a node P are the children of P after the main child. They show in a `.variations` line after the row of the main child of P. If P has no main child (P is `current`), the line comes after the last row. If there are no rows, it is the first line.
 - Each variation is in parentheses (`.paren`). A nested variation shows in the parentheses of its parent variation. It comes after the move that it is an alternative to, as in PGN: `(2. Bc4 Nf6 (2... Nc6 3. d3) 3. d3)`.
 - Move numbers in a variation follow PGN. A White move always has its number (`3.`). A Black move has its number with `...` (`2...`) when it is the first move of a variation, or when it comes after a nested variation.
-- Each variation move is a `.move` with `data-id`. It holds `.number` (the number, or empty) and `.san`. A variation move has no %. Only the replies of the line have a %.
+- Each variation move is a `.move` with `data-id`. It holds `.number` (the number, or empty), `.san` and, when the node has a `percent`, `.percent`. The first move of the continuation of a mistake has a %, for example `(2... Nxa6 10% 3. Nf3)`. See [Line](line.md).
 - The viewed move has the class `viewed`, the background `amber` and the text `on-accent`. At the start position, no move has the class. The viewed move scrolls into view.
 
 ## The show function
@@ -105,19 +105,17 @@ The board (`chessground.brown.css`) keeps its colors. In `#settings`, the `Ratin
 `show()` asks `CurrentLine`. Then it draws all parts again. `at` is `viewed`, or `current` when `viewed` is `null`.
 
 - The board gets the `fen` of node `at`, the side to move (field 2 of the FEN) and the orientation (the color of the line).
-- **Line move.** When `viewed` is `null` and the status is `yourMove` or `tryAgain`, you move your color with `legalMoves`. In `tryAgain`, these are only the acceptable moves. A drop calls `trainer.yourMove`.
+- **Line move.** When `viewed` is `null` and the status is `yourMove`, you move your color with `legalMoves`. A drop calls `trainer.yourMove`.
 - **Variation move.** In all other conditions, you move the side to move of the position, with the moves from `ExploreMoves(at)`. A drop calls `trainer.exploreMove(at, move)`. Then the screen sets `viewed` to the child of `at` with this move (`childOf`), and calls `show()`. The first part of `exploreMove` puts the node in the tree before the call gives its promise, so the child is there.
-- The board shows each arrow of the line in green, only at the current position. After a mistake, there is one arrow for each acceptable move. The engine shows no arrows in a variation.
 - The board marks no last move.
 - The screen plays the sound of the shown move. See "Piece sounds".
 - The bar gets `shownEval = barEval(pathEvals(nodes, at))`: the evals on the path from the start position to `at`. Then it sets the height of `#evalBarWhite` and the text of `#evalBarText`.
 - Eval bar rule: the bar shows the eval of the position on the board. When that eval is `null`, the bar shows the eval of the nearest earlier position on the path that has an eval. When no earlier position has an eval, the bar is at 50 and has no number. For example, while the engine checks your move or a variation move, the bar shows the eval of the position before it. For Black, the start position has no eval, so the bar is at 50 there.
-- The **New line** button is enabled only when the status is `yourMove`, `tryAgain` or `ended`. In these statuses, no answer is pending. Thus a late answer cannot go into a different line. You can explore in the same statuses.
+- The **New line** button is enabled only when the status is `yourMove` or `ended`. In these statuses, no answer is pending. Thus a late answer cannot go into a different line. You can explore in the same statuses.
 
 | Status | Status text |
 |---|---|
 | `yourMove` | `your move` |
-| `tryAgain` | `try again` |
 | `checkingPosition` | `checking the position` |
 | `checkingYourMove` | `checking your move` |
 | `waitingForReply` | `waiting for the reply` |
@@ -125,7 +123,7 @@ The board (`chessground.brown.css`) keeps its colors. In `#settings`, the `Ratin
 
 ## Engine lines
 
-The board is in explore mode when a drop is a variation move (see "The show function"), and the status is `yourMove`, `tryAgain` or `ended`. Thus the current position in `yourMove` or `tryAgain` is not in explore mode, because the lines would show the answer. An old position, a variation, or the current position after the line ends is in explore mode.
+The board is in explore mode when a drop is a variation move (see "The show function"), and the status is `yourMove` or `ended`. Thus the current position in `yourMove` is not in explore mode, because the lines would show the answer. An old position, a variation, or the current position after the line ends is in explore mode.
 
 - Outside explore mode, `#engineLines` has the `hidden` attribute.
 - In explore mode, `#engineLines` shows the `lines` of node `at`:
@@ -149,8 +147,8 @@ The navigation buttons do the same: **Start** is ↑, **Back** is ←, **Forward
 
 - A click on a move shows the position of that move.
 - If the result is `current`, `viewed` is `null`.
-- At an old position or in a variation, the board has no arrows, and the message, the accuracy and the status show the current position. **New line** keeps its rule.
-- When `current` changes, `viewed` goes back to `null`. Thus a reply, a take back or a new line shows the current position.
+- At an old position or in a variation, the message, the accuracy and the status show the current position. **New line** keeps its rule.
+- When `current` changes, `viewed` goes back to `null`. Thus a reply or a new line shows the current position.
 - When the focus is in an `input` or a `select`, the keys do not navigate. For the 4 arrow keys, the screen stops the default action. Thus ↑ and ↓ do not scroll the page.
 
 ## Big screen view
@@ -225,7 +223,7 @@ A click on the copy button asks `CurrentLine` and gives `pgnText(nodes)` to `nav
 
 `show()` keeps `shownAt`: the id of the node that the board showed at the last `show()`. It calls `soundOf(nodes, shownAt, at)`, then sets `shownAt` to `at`. When the result is not `null` and `settings.sound()` is `true`, it calls `sounds.play(result)`. See [Piece sounds](sound.md).
 
-Thus a sound plays only when the board goes one move forward: your move, the reply, a move in explore mode, **Forward**, the right arrow, and a click on the next move. Back, Start, End, a click on an other move, a delete and a new line are silent. When the line takes back a mistake, the board goes back to the position before it, so that is silent too.
+Thus a sound plays only when the board goes one move forward: your move, the reply, a move in explore mode, **Forward**, the right arrow, and a click on the next move. Back, Start, End, a click on an other move, a delete and a new line are silent.
 
 ## Your move
 
@@ -240,7 +238,7 @@ When you drop a piece, the screen sends the move in UCI, for example `e2e4`, to 
 | Function | Result |
 |---|---|
 | `readNumber(text)` | The number in the text. An empty text, or a text with only spaces, gives `NaN`. |
-| `moveRows(nodes)` | The items of the move list, in order (see "Move list"). An item is a row `{ number, white, black }` or a variation line `{ tokens }`. `white` and `black` are `{ id, san, percent }`. `black` is `null` when the row has only the White move. A token is `"("`, `")"` or a move `{ id, number, san }`. `number` is for example `2.`, `2...` or empty. The number of a move comes from the FEN of its node. |
+| `moveRows(nodes)` | The items of the move list, in order (see "Move list"). An item is a row `{ number, white, black }` or a variation line `{ tokens }`. `white` and `black` are `{ id, san, percent }`. `black` is `null` when the row has only the White move. A token is `"("`, `")"` or a move `{ id, number, san, percent }`. `number` is for example `2.`, `2...` or empty. The number of a move comes from the FEN of its node. |
 | `pgnText(nodes)` | The movetext of the move tree in PGN, then the result `*`. Each variation is in parentheses, right after the move that it is an alternative to, as in PGN. This is not the same as the move list, where the variations of a node come after the row. The move numbers follow the rules of the move list: a White move always has its number, and a Black move has its number with `...` when it is the first move of a variation or comes after a variation. No moves give `*`. |
 | `pathEvals(nodes, id)` | The evals from the start position to node `id`. |
 | `statusText(status)` | The status text from the table above. |
@@ -273,9 +271,9 @@ When you drop a piece, the screen sends the move in UCI, for example `e2e4`, to 
 ## Tests
 
 - `src/ui/text.spec.ts` (Vitest) tests the text functions. `src/ui/navigation.spec.ts` tests the navigation functions.
-- `e2e/features/opening-trainer.feature` (Cucumber.js and Playwright) has 18 scenarios. The first scenario also checks that the page background is `rgb(22, 17, 13)` (`surface-100`), and that the font Karla is loaded (`document.fonts`). One scenario is for Black, one for the end of the Lichess games, one for a mistake and its refutation, one for the navigation, one for a phone, one for a big monitor, one for an exploration from an old position, one for the engine lines, one for a delete, one for Copy PGN, one for the cog, one for the saved line settings, 2 for the token dialog, and 2 for the piece sounds. The scenario of the cog also checks that the settings have only the fields Rating, Color and Sound. The scenario of a mistake checks the fixed message `Ba6 loses 6.4 pawns. Play Nf3, Nc3 or Bc4.` and the fixed refutation `(2. Ba6 Nxa6 3. Nf3 d5 4. exd5 e4 5. Ne5)`. The real Stockfish gives the same scores and lines each time, so they do not change. The saved line settings scenario chooses Black, starts a line and reloads the app. Then the settings are closed, and the steps `the Rating field shows {string}` and `the Color field shows {string}` check the fields. Each scenario has a new browser context, so it starts with no saved settings. The Background has the explorer table and opens the app. Each scenario starts the line. The step of an explorer table first removes the earlier explorer route, so the table of a scenario replaces the table of the Background. Playwright gives fixed explorer answers. Before each scenario, an init script puts the token `e2e-token` in `localStorage`, when there is no token. Scenarios with the tag `@withoutToken` get no init script. Thus the tests need no real token and no network. The real Stockfish runs in the browser.
+- `e2e/features/opening-trainer.feature` (Cucumber.js and Playwright) has 18 scenarios. The first scenario also checks that the page background is `rgb(22, 17, 13)` (`surface-100`), and that the font Karla is loaded (`document.fonts`). One scenario is for Black, one for the end of the Lichess games, one for a mistake and its continuation, one for the navigation, one for a phone, one for a big monitor, one for an exploration from an old position, one for the engine lines, one for a delete, one for Copy PGN, one for the cog, one for the saved line settings, 2 for the token dialog, and 2 for the piece sounds. The scenario of the cog also checks that the settings have only the fields Rating, Color and Sound. The scenario of a mistake checks the fixed message `Ba6 loses 6.4 pawns. The best moves were Nf3, Nc3 and Bc4.` and the fixed continuation `(2... Nxa6 (0%) 3. Nf3 d5 4. exd5 e4 5. Ne5)`. The real Stockfish gives the same scores and lines each time, so they do not change. The saved line settings scenario chooses Black, starts a line and reloads the app. Then the settings are closed, and the steps `the Rating field shows {string}` and `the Color field shows {string}` check the fields. Each scenario has a new browser context, so it starts with no saved settings. The Background has the explorer table and opens the app. Each scenario starts the line. The step of an explorer table first removes the earlier explorer route, so the table of a scenario replaces the table of the Background. Playwright gives fixed explorer answers. Before each scenario, an init script puts the token `e2e-token` in `localStorage`, when there is no token. Scenarios with the tag `@withoutToken` get no init script. Thus the tests need no real token and no network. The real Stockfish runs in the browser.
 - 2 scenarios are for the [token dialog](token.md). `@withoutToken` The app asks for your token: the dialog is open with no **Cancel**, Escape does not close it, an empty token shows `Paste your Lichess token.`, the saved token goes to the explorer, and after a reload the dialog stays closed. You change the token: **Change token** in the settings, a new token, and the explorer gets it. The step of an explorer table keeps the `Authorization` header of each request in `AppWorld.authorizations`. The step `the explorer got the token {string}` waits until the last header is `Bearer <token>`.
-- The step `the moves are` waits until the text that `AppWorld.waitForMoves` makes from `#moveList` is the text of the step. It reads the rows and the variation lines in order. For each row, it takes the number, then the SAN of each move, with ` (42%)` after a move with a %. A variation line gives its tokens with spaces, but with no space after `(` and before `)`, for example `(2. Ba6 Nxa6 3. Nf3 d5 4. exd5 e4 5. Ne5)`. Thus the texts in the feature stay `1. e4 e5 (42%) 2. Nf3`.
+- The step `the moves are` waits until the text that `AppWorld.waitForMoves` makes from `#moveList` is the text of the step. It reads the rows and the variation lines in order. For each row, it takes the number, then the SAN of each move, with ` (42%)` after a move with a %. A variation line gives its tokens with spaces, but with no space after `(` and before `)`, for example `(2... Nxa6 (0%) 3. Nf3 d5 4. exd5 e4 5. Ne5)`. Thus the texts in the feature stay `1. e4 e5 (42%) 2. Nf3`.
 - The steps that use the `Rating` and `Color` fields open the cog first if `#settings` is closed (`AppWorld.openSettings`). The steps `the player right-clicks the move {string}`, `the player clicks {string}` (a button by its name), `the player clicks the cog`, `the settings are open` and `the settings are closed` (`:popover-open`) are for the variations and the cog.
 - The navigation scenario uses the steps `the player presses {string}`, `the player presses {string} in the {string} field`, `the player clicks the move {string}`, `the highlighted move is {string}` and `the board has a {string} on {string}`. `AppWorld.waitForPiece(piece, square)` waits until a `cg-board piece` with the classes of the piece (for example `black knight`) has a `translate` on that square. The square math is the inverse of the clicks of `AppWorld.play`.
 - The engine lines scenario uses the steps `the engine shows {int} lines from {string}` and `the engine lines are hidden`. The first waits for that number of `.engineLine` items. It checks that each `.score` is `+0.3`, `-1.2`, `0.0`, `+M` or `-M` in form, and that each `.moves` starts with the text (for example `1... `). The real Stockfish runs, so the step does not check the moves.
@@ -285,5 +283,5 @@ When you drop a piece, the screen sends the move in UCI, for example `e2e4`, to 
 - The big monitor scenario uses the screen 1920 × 950 pixels: a 1080p monitor without the bars of the browser, where the height of the window limits the board. The step `the board is more than {int} pixels wide` checks the width of `#board`. The step `the move list is at the right of the board` checks that the left of `#moveList` is at the right of the board. The step `the text of the move list is {int} pixels` checks the computed `font-size` of `#moveList`. The step `the page does not scroll down` checks that the `scrollHeight` of the page is not more than its `clientHeight`.
 - The explorer answer in the e2e tests is one row of the table in the feature. The row is the full move number of the FEN (field 6), counted from 1. The third column of the row is the % of the move. The answer has the position total 100, so the screen shows this %. When the table has no row for the move number, the answer has no games, and the line ends.
 - A scenario that navigates after its moves first waits for `the status is "your move"`. `AppWorld.play` returns when the screen shows your move, before the reply comes. When the reply comes, `current` changes and `viewed` goes back to `null`. Thus a navigation before the reply is lost. On a slow computer, for example in CI, the reply comes late, so a scenario without the wait fails only sometimes.
-- `AppWorld.navigate(action)` stops a navigation before the reply. The navigation steps use it: `the player presses {string}` with an arrow key, `the player clicks {string}` with `Start`, `Back`, `Forward` or `End`, and `the player clicks the move {string}`. When `#status` is not `Status: your move`, `Status: try again` or `Status: line ended`, the step fails at once with the status and the step to add. Thus a scenario without the wait fails each time, not only on a slow computer.
-- `AppWorld.play(move)` also plays a variation move: it clicks the squares on the board, as for a line move. It waits for `Status: your move` or `Status: try again`. It keeps the move list and the status. Then it clicks the 2 squares (for the Black side of the board, the click position is turned around), and waits until the text of `#moveList` or the status changes. Thus the next move does not start before the screen shows the move. (After a mistake, the move list can stay the same, but the status changes.)
+- `AppWorld.navigate(action)` stops a navigation before the reply. The navigation steps use it: `the player presses {string}` with an arrow key, `the player clicks {string}` with `Start`, `Back`, `Forward` or `End`, and `the player clicks the move {string}`. When `#status` is not `Status: your move` or `Status: line ended`, the step fails at once with the status and the step to add. Thus a scenario without the wait fails each time, not only on a slow computer.
+- `AppWorld.play(move)` also plays a variation move: it clicks the squares on the board, as for a line move. It waits for `Status: your move`. It keeps the move list and the status. Then it clicks the 2 squares (for the Black side of the board, the click position is turned around), and waits until the text of `#moveList` or the status changes. Thus the next move does not start before the screen shows the move.

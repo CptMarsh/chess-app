@@ -17,7 +17,7 @@ export class ExploreMovesHandler implements QueryHandler<ExploreMoves> {
     const moves = new Map<string, string[]>();
     const node = nodes.get(query.at);
     if (!node || WAITING.includes(status)) return moves;
-    if (query.at === current && (status === "yourMove" || status === "tryAgain")) return moves;
+    if (query.at === current && status === "yourMove") return moves;
     for (const { from, to } of new Chess(node.fen).moves({ verbose: true })) {
       const targets = moves.get(from) ?? [];
       if (!targets.includes(to)) moves.set(from, [...targets, to]);

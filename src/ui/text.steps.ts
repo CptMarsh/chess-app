@@ -22,12 +22,12 @@ export function treeOf(nodes: TestNode[]): MoveNode[] {
 
 // The text of the move list, as the e2e step reads it.
 function textOf(items: MoveItem[]): string {
+  const cell = (move: { san: string; percent: number | null }) => move.percent === null ? move.san : `${move.san} (${move.percent}%)`;
   return items.map((item) => {
     if ("tokens" in item) {
-      return item.tokens.map((token) => typeof token === "string" ? token : [token.number, token.san].filter((part) => part !== "").join(" "))
+      return item.tokens.map((token) => typeof token === "string" ? token : [token.number, cell(token)].filter((part) => part !== "").join(" "))
         .join(" ").replaceAll("( ", "(").replaceAll(" )", ")");
     }
-    const cell = (move: { san: string; percent: number | null }) => move.percent === null ? move.san : `${move.san} (${move.percent}%)`;
     return [`${item.number}.`, cell(item.white), ...(item.black ? [cell(item.black)] : [])].join(" ");
   }).join(" ");
 }

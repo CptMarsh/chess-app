@@ -4,7 +4,7 @@ import { createServer, type ViteDevServer } from "vite";
 
 const WAIT = 30_000;
 // The statuses in which no answer of the line is pending. When the reply comes, the view goes back to the current position.
-const NO_PENDING_ANSWER = ["Status: your move", "Status: try again", "Status: line ended"];
+const NO_PENDING_ANSWER = ["Status: your move", "Status: line ended"];
 
 let server: ViteDevServer;
 let browser: Browser;
@@ -12,20 +12,21 @@ let appUrl: string;
 
 // Runs in the page. It makes the text of the move list, for example "1. e4 e5 (42%) (1... c5 2. Nf3) 2. Nf3".
 function shownMoves(): string {
+  const sanOf = (move: Element) => {
+    const percent = move.querySelector(".percent")?.textContent ?? "";
+    return `${move.querySelector(".san")?.textContent ?? ""}${percent === "" ? "" : ` (${percent})`}`;
+  };
   return [...document.querySelectorAll("#moveList > .row, #moveList > .variations")]
     .flatMap((item) => {
       if (item.classList.contains("variations")) {
         const tokens = [...item.querySelectorAll(":scope > .paren, :scope > .move")].map((token) => token.classList.contains("paren")
           ? token.textContent ?? ""
-          : [token.querySelector(".number")?.textContent ?? "", token.querySelector(".san")?.textContent ?? ""].filter((part) => part !== "").join(" "));
+          : [token.querySelector(".number")?.textContent ?? "", sanOf(token)].filter((part) => part !== "").join(" "));
         return [tokens.join(" ").replaceAll("( ", "(").replaceAll(" )", ")")];
       }
       return [
         item.querySelector(".number")?.textContent ?? "",
-        ...[...item.querySelectorAll(".move")].map((move) => {
-          const percent = move.querySelector(".percent")?.textContent ?? "";
-          return `${move.querySelector(".san")?.textContent ?? ""}${percent === "" ? "" : ` (${percent})`}`;
-        }),
+        ...[...item.querySelectorAll(".move")].map(sanOf),
       ];
     })
     .join(" ");
@@ -69,7 +70,7 @@ export class AppWorld extends World {
   }
 
   async play(move: string) {
-    await this.waitForText("#status", "isOneOf", ["Status: your move", "Status: try again"]);
+    await this.waitForText("#status", "Status: your move");
     const movesBefore = (await this.page.textContent("#moveList")) ?? "";
     const statusBefore = (await this.page.textContent("#status")) ?? "";
     const board = (await this.page.locator("cg-board").boundingBox())!;
@@ -120,19 +121,19 @@ export class AppWorld extends World {
     }
   }
 
-  async waitForText(selector: string, match: "is" | "isOneOf", text: string | string[]) {
+  async waitForText(selector: string, text: string) {
     try {
       await this.page.waitForFunction(
         (wanted) => {
           const shown = document.querySelector(wanted.selector)?.textContent ?? "";
-          return wanted.match === "is" ? shown === wanted.text : wanted.text.includes(shown);
+          return shown === wanted.text;
         },
-        { selector, match, text },
+        { selector, text },
         { timeout: WAIT },
       );
     } catch {
       const shown = await this.page.evaluate((wanted) => document.querySelector(wanted)?.textContent, selector);
-      throw new Error(`${selector} shows ${JSON.stringify(shown)}. Wanted: ${match} "${text}".`);
+      throw new Error(`${selector} shows ${JSON.stringify(shown)}. Wanted: "${text}".`);
     }
   }
 }

@@ -38,6 +38,7 @@ The chess app helps a person become better at chess. It runs only in the browser
 - [Recorded piece sounds](superpowers/specs/2026-10-26-recorded-piece-sounds-design.md): the sounds are clicks from a real recording of chess pieces on a wooden board (CC0), in place of the synthesized knocks.
 - [Lines without a fixed length](superpowers/specs/2026-12-26-lines-without-length-design.md): a line continues past the opening while Lichess has games at your level. Checkmate and stalemate also end it. The Moves field goes away.
 - [Only Lichess](superpowers/specs/2026-12-27-only-lichess-design.md): the replies come only from the Lichess explorer. The chess.com source goes away.
+- [Keep your move](superpowers/specs/2026-12-28-keep-your-move-design.md): a mistake stays on the board. The app names the best moves, shows the engine continuation, and the line goes on.
 
 ## Process
 We use spec-driven development with a red-green-refactor loop. The unit specs are in `src/**/*.spec.ts` (Vitest). The e2e scenarios are in `e2e/features/` (Cucumber.js and Playwright).

@@ -20,9 +20,11 @@ The explorer is an adapter. It does not use the bus. It does not know the rules 
 | `speeds` | `blitz,rapid,classical` |
 | `ratings` | The band of the rating. |
 | `fen` | The position. |
-| `moves` | `5` |
+| `moves` | `12` |
 | `topGames` | `0` |
 | `recentGames` | `0` |
+
+The line picks the reply from the first 5 moves only. It uses the other moves for the % of the continuation of a mistake (see [Line](line.md)).
 
 The request has the header `Authorization: Bearer <token>`.
 

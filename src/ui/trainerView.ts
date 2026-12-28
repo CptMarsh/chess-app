@@ -17,7 +17,7 @@ import "./trainer.css";
 
 const COPIED_TIME = 1500;
 // The statuses in which you can explore. No answer of the line is pending.
-const EXPLORING: Status[] = ["yourMove", "tryAgain", "ended"];
+const EXPLORING: Status[] = ["yourMove", "ended"];
 const NAVIGATION_KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
 const NAVIGATION_BUTTONS = [
   { key: "ArrowUp", label: "Start", icon: "⏮" },
@@ -165,7 +165,7 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
     const moveSound = soundOf(nodes, shownAt, at);
     shownAt = at;
     if (moveSound !== null && store.sound()) sounds.play(moveSound);
-    const lineMove = atCurrent && (line.status === "yourMove" || line.status === "tryAgain");
+    const lineMove = atCurrent && line.status === "yourMove";
     drop = lineMove ? { line: true } : { line: false, at };
     const dests = lineMove ? line.legalMoves : bus.ask(new ExploreMoves(at));
     const turnColor = node.fen.split(" ")[1] === "b" ? "black" : "white";
@@ -176,12 +176,11 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
       turnColor,
       movable: { color: dests.size === 0 ? undefined : lineMove ? line.color : turnColor, dests: dests as Map<Key, Key[]> },
     });
-    board.setAutoShapes(atCurrent ? line.arrows.map(({ from, to }) => ({ orig: from as Key, dest: to as Key, brush: "green" })) : []);
     moveList.replaceChildren(...moveRows(nodes).map((item) => "tokens" in item ? variationLine(item) : row(item)));
     const viewedMove = moveList.querySelector<HTMLElement>(`[data-id="${at}"]`);
     viewedMove?.classList.add("viewed");
     viewedMove?.scrollIntoView({ block: "nearest" });
-    // Explore mode. At the current position in yourMove or tryAgain, the lines would show the answer.
+    // Explore mode. At the current position in yourMove, the lines would show the answer.
     const exploring = !lineMove && EXPLORING.includes(line.status);
     engineLines.hidden = !exploring;
     if (exploring) {
@@ -196,7 +195,7 @@ export function mountTrainer(root: HTMLElement, bus: LineBus, trainer: Pick<Trai
     evalBarText.className = shownEval === null || shownEval >= 0 ? "whiteEnd" : "blackEnd";
     accuracy.textContent = `Accuracy: ${accuracyText(line.accuracy)}`;
     status.textContent = `Status: ${statusText(line.status)}`;
-    newLine.disabled = line.status !== "yourMove" && line.status !== "tryAgain" && line.status !== "ended";
+    newLine.disabled = line.status !== "yourMove" && line.status !== "ended";
   };
 
   const isVariation = (id: number | null) => nodes.some((node) => node.id === id && !node.main);
@@ -297,6 +296,7 @@ function variationLine({ tokens }: VariationLine): HTMLElement {
     move.append(
       Object.assign(document.createElement("span"), { className: "number", textContent: token.number }),
       Object.assign(document.createElement("span"), { className: "san", textContent: token.san }),
+      ...(token.percent === null ? [] : [Object.assign(document.createElement("span"), { className: "percent", textContent: `${token.percent}%` })]),
     );
     element.append(move);
   });

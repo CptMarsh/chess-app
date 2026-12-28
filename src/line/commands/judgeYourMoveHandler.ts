@@ -5,7 +5,7 @@ import type { JudgeYourMove } from "../messages.ts";
 import { uciMove } from "../uciMove.ts";
 
 const ALLOWED_LOSS = 20;
-const REFUTATION_MOVES = 6;
+const CONTINUATION_MOVES = 6;
 
 export class JudgeYourMoveHandler implements CommandHandler<JudgeYourMove> {
   readonly #state: LineState;
@@ -19,52 +19,43 @@ export class JudgeYourMoveHandler implements CommandHandler<JudgeYourMove> {
     const { candidates, yourScore, yourLine } = command.verdict;
     const { move: bestMove, score: bestScore } = candidates[0];
     const played = state.chess.history({ verbose: true }).at(-1)!;
+    const sanOf = (move: string) => new Chess(played.before).move(uciMove(move)).san;
     const loss = bestScore - yourScore;
+    const value = state.toWhiteSide(yourScore);
     if (played.lan !== bestMove && loss > ALLOWED_LOSS) {
-      const acceptable = candidates.filter((candidate) => bestScore - candidate.score <= ALLOWED_LOSS);
-      const sans = acceptable.map((candidate) => new Chess(played.before).move(uciMove(candidate.move)).san);
-      const refutation = refutationOf(played.after, yourLine);
-      state.chess.undo();
-      this.#keepAsVariation(refutation, state.toWhiteSide(yourScore));
-      state.yourMoves -= 1;
-      state.acceptable = acceptable;
-      state.arrows = acceptable.map(({ move }) => ({ from: move.slice(0, 2), to: move.slice(2, 4) }));
-      state.eval = state.toWhiteSide(bestScore);
-      state.accuracy.checked += 1;
-      const play = `Play ${sans.length === 1 ? sans[0] : `${sans.slice(0, -1).join(", ")} or ${sans.at(-1)}`}.`;
+      const best = bestMovesText(candidates.filter(({ score }) => bestScore - score <= ALLOWED_LOSS).map(({ move }) => sanOf(move)));
+      const continuation = continuationOf(played.after, yourLine);
+      this.#keepAsVariation(continuation, value);
       if (yourScore === -MATE) {
-        state.message = `${played.san} allows mate. ${play}`;
+        state.message = `${played.san} allows mate. ${best}`;
       } else if (bestScore === MATE) {
-        state.message = `${played.san} misses a mate. ${play}`;
+        state.message = `${played.san} misses a mate. ${best}`;
       } else {
-        state.message = `${played.san} loses ${(loss / 100).toFixed(1)} pawns. ${play}`;
+        state.message = `${played.san} loses ${(loss / 100).toFixed(1)} pawns. ${best}`;
       }
-      state.status = "tryAgain";
-      return;
+    } else {
+      state.message = played.lan === bestMove ? "Best move." : `Good. ${bestMovesText([sanOf(bestMove)])}`;
+      state.accuracy.correct += 1;
     }
-    state.message = played.lan === bestMove ? "Best move." : `Good. The best move was ${new Chess(played.before).move(uciMove(bestMove)).san}.`;
-    state.eval = state.toWhiteSide(yourScore);
+    state.eval = value;
     state.accuracy.checked += 1;
-    state.accuracy.correct += 1;
     state.continueWith("waitingForReply");
   }
 
-  #keepAsVariation(refutation: Move[], value: number) {
+  #keepAsVariation(continuation: Move[], value: number) {
     const state = this.#state;
-    const yours = state.nodes.get(state.current)!;
-    state.current = yours.parent!;
-    const parent = state.nodes.get(state.current)!;
-    parent.children = [...parent.children.filter((id) => id !== yours.id), yours.id];
-    yours.main = false;
-    yours.eval = value;
-    let at = yours.id;
-    for (const { lan, san, after } of refutation) {
-      at = state.add({ parent: at, uci: lan, san, fen: after, percent: null, eval: value, lines: null, main: false });
+    let at = state.current;
+    for (const { lan, san, after } of continuation) {
+      at = state.childOf(at, lan)?.id ?? state.add({ parent: at, uci: lan, san, fen: after, percent: null, eval: value, lines: null, main: false });
     }
   }
 }
 
-function refutationOf(fen: string, yourLine: string[]): Move[] {
+function bestMovesText(sans: string[]): string {
+  return sans.length === 1 ? `The best move was ${sans[0]}.` : `The best moves were ${sans.slice(0, -1).join(", ")} and ${sans.at(-1)}.`;
+}
+
+function continuationOf(fen: string, yourLine: string[]): Move[] {
   const chess = new Chess(fen);
-  return yourLine.slice(1, 1 + REFUTATION_MOVES).map((move) => chess.move(uciMove(move)));
+  return yourLine.slice(1, 1 + CONTINUATION_MOVES).map((move) => chess.move(uciMove(move)));
 }

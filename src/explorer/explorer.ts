@@ -28,7 +28,7 @@ export class LichessExplorer {
       speeds: "blitz,rapid,classical",
       ratings: String(ratingBand(rating)),
       fen,
-      moves: "5",
+      moves: "12",
       topGames: "0",
       recentGames: "0",
     });

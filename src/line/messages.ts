@@ -1,8 +1,7 @@
 import { Bus, Query } from "../bus/bus.ts";
 
 export type Color = "white" | "black";
-export type Status = "yourMove" | "tryAgain" | "checkingPosition" | "checkingYourMove" | "waitingForReply" | "ended";
-export type Arrow = { from: string; to: string };
+export type Status = "yourMove" | "checkingPosition" | "checkingYourMove" | "waitingForReply" | "ended";
 export type Candidate = { move: string; score: number; line: string[] };
 export type Verdict = { candidates: Candidate[]; yourScore: number; yourLine: string[] };
 export type Reply = { uci: string; san: string; games: number; percent: number };
@@ -26,7 +25,6 @@ export type LineView = {
   current: number;
   status: Status;
   message: string;
-  arrows: Arrow[];
   eval: number | null;
   accuracy: Accuracy;
   legalMoves: Map<string, string[]>;

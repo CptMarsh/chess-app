@@ -10,15 +10,12 @@ export class CurrentLineHandler implements QueryHandler<CurrentLine> {
   }
 
   handle() {
-    const { chess, color, status, message, arrows, acceptable, root, current } = this.#state;
+    const { chess, color, status, message, root, current } = this.#state;
     const legalMoves = new Map<string, string[]>();
-    const add = (from: string, to: string) => legalMoves.set(from, [...(legalMoves.get(from) ?? []), to]);
     if (status === "yourMove") {
-      for (const move of chess.moves({ verbose: true })) add(move.from, move.to);
-    } else if (status === "tryAgain") {
-      for (const { move } of acceptable) add(move.slice(0, 2), move.slice(2, 4));
+      for (const move of chess.moves({ verbose: true })) legalMoves.set(move.from, [...(legalMoves.get(move.from) ?? []), move.to]);
     }
-    return { fen: chess.fen(), color, nodes: this.#nodesFrom(root), current, status, message, arrows: [...arrows], eval: this.#state.eval, accuracy: { ...this.#state.accuracy }, legalMoves };
+    return { fen: chess.fen(), color, nodes: this.#nodesFrom(root), current, status, message, eval: this.#state.eval, accuracy: { ...this.#state.accuracy }, legalMoves };
   }
 
   #nodesFrom(id: number): MoveNode[] {

@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import type { Accuracy, Arrow, Candidate, Color, MoveNode, Status } from "./messages.ts";
+import type { Accuracy, Color, MoveNode, Status } from "./messages.ts";
 import { uciMove } from "./uciMove.ts";
 
 export type TreeNode = MoveNode & { children: number[] };
@@ -11,8 +11,6 @@ export class LineState {
   color: Color = "white";
   status: Status = "ended";
   message = "";
-  arrows: Arrow[] = [];
-  acceptable: Candidate[] = [];
   yourMoves = 0;
   accuracy: Accuracy = { correct: 0, checked: 0 };
   nodes = new Map<number, TreeNode>();
@@ -53,8 +51,22 @@ export class LineState {
     return id;
   }
 
+  childOf(id: number, uci: string): TreeNode | undefined {
+    return this.nodes.get(id)!.children.map((child) => this.nodes.get(child)!).find((child) => child.uci === uci);
+  }
+
+  // A move that is already a variation becomes the main move, and keeps its eval, its lines and the moves under it.
   playMain(uci: string, percent: number | null) {
     const move = this.chess.move(uciMove(uci));
+    const known = this.childOf(this.current, move.lan);
+    if (known) {
+      const parent = this.nodes.get(this.current)!;
+      parent.children = [known.id, ...parent.children.filter((id) => id !== known.id)];
+      known.main = true;
+      known.percent = percent;
+      this.current = known.id;
+      return;
+    }
     this.current = this.add({ parent: this.current, uci: move.lan, san: move.san, fen: move.after, percent, eval: null, lines: null, main: true });
   }
 

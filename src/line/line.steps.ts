@@ -206,10 +206,6 @@ export function thenTheLegalMovesFrom(line: TestLine, square: string, targets: s
   expect([...moves].sort()).toEqual([...targets].sort());
 }
 
-export function thenTheLegalMovesAre(line: TestLine, moves: Record<string, string[]>) {
-  expect(Object.fromEntries(line.bus.ask(new CurrentLine()).legalMoves)).toEqual(moves);
-}
-
 export function thenThereAreNoLegalMoves(line: TestLine) {
   expect(line.bus.ask(new CurrentLine()).legalMoves.size).toBe(0);
 }

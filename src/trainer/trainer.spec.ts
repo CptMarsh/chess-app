@@ -67,7 +67,7 @@ test("Your move that is the 2nd candidate gets the score of that candidate, with
   await whenYouPlay(trainer, "e2e4");
   await whenYouPlay(trainer, "b1c3");
   thenTheScoreWasNotAsked(trainer);
-  thenTheLineIs(trainer, { status: "tryAgain", message: "Nc3 loses 0.3 pawns. Play Nf3." });
+  thenTheLineIs(trainer, { moves: ["e4", "e5", "Nc3", "Nc6"], status: "yourMove", message: "Nc3 loses 0.3 pawns. The best move was Nf3." });
 });
 
 test("Another move gets a score in the position before it", async () => {
@@ -162,27 +162,15 @@ test("For Black, your first move gets no check", async () => {
   thenTheLineIs(trainer, { moves: ["e4", "e5", "Nf3"], status: "yourMove" });
 });
 
-const playAMistake = async () => {
+test("After a mistake, your move stays and gets a reply", async () => {
   const trainer = givenATrainerThatScores(-250);
   await whenYouStart(trainer, 1450);
   await whenYouPlay(trainer, "e2e4");
   await whenYouPlay(trainer, "f1a6");
-  return trainer;
-};
-
-test("After a mistake, the trainer stops", async () => {
-  const trainer = await playAMistake();
-  thenTheLineIs(trainer, { moves: ["e4", "e5"], status: "tryAgain" });
-  thenTheExplorerWasAskedTimes(trainer, 1);
-  thenTheEngineExamined(trainer, [START, fenAfter(["e2e4", "e7e5"])]);
-});
-
-test("Your second move gets no check and gets a reply", async () => {
-  const trainer = await playAMistake();
-  await whenYouPlay(trainer, "g1f3");
   thenTheScoreWasAskedWith(trainer, fenAfter(["e2e4", "e7e5"]), "f1a6");
   thenTheExplorerWasAskedTimes(trainer, 2);
-  thenTheLineIs(trainer, { moves: ["e4", "e5", "Nf3", "Nc6"], status: "yourMove" });
+  thenTheEngineExamined(trainer, [START, fenAfter(["e2e4", "e7e5"]), fenAfter(["e2e4", "e7e5", "f1a6", "b8c6"])]);
+  thenTheLineIs(trainer, { moves: ["e4", "e5", "Ba6", "Nc6"], status: "yourMove", message: "Ba6 loses 2.5 pawns. The best move was Nf3." });
 });
 
 test("The verdict has the line of your move from the score", async () => {
@@ -190,7 +178,7 @@ test("The verdict has the line of your move from the score", async () => {
   await whenYouStart(trainer, 1450);
   await whenYouPlay(trainer, "e2e4");
   await whenYouPlay(trainer, "f1a6");
-  thenTheVariationIs(trainer, ["e4", "e5"], ["Ba6", "Nxa6", "Nf3"]);
+  thenTheVariationIs(trainer, ["e4", "e5", "Ba6"], ["Nxa6", "Nf3"]);
 });
 
 test("The verdict has the line of your move from its candidate", async () => {
@@ -199,7 +187,7 @@ test("The verdict has the line of your move from its candidate", async () => {
   await whenYouPlay(trainer, "e2e4");
   await whenYouPlay(trainer, "b1c3");
   thenTheScoreWasNotAsked(trainer);
-  thenTheVariationIs(trainer, ["e4", "e5"], ["Nc3", "Nf6"]);
+  thenTheVariationIs(trainer, ["e4", "e5", "Nc3"], ["Nf6"]);
 });
 
 test("An exploration sends the move, asks the engine and sends the eval", async () => {
@@ -250,9 +238,9 @@ test("Examine asks the engine one time for a position without lines", async () =
   await whenYouPlay(trainer, "e2e4");
   await whenYouPlay(trainer, "f1a6");
   await whenYouExamine(trainer, ["e4", "e5", "Ba6", "Nxa6"], 2);
-  thenTheEngineExamined(trainer, [START, fenAfter(["e2e4", "e7e5"]), fenAfter(["e2e4", "e7e5", "f1a6", "b8a6"])]);
+  thenTheEngineExamined(trainer, [START, fenAfter(["e2e4", "e7e5"]), fenAfter(["e2e4", "e7e5", "f1a6", "b8c6"]), fenAfter(["e2e4", "e7e5", "f1a6", "b8a6"])]);
   thenTheNodeIs(trainer, ["e4", "e5", "Ba6", "Nxa6"], { lines: [{ eval: 0, sans: ["Nf3"] }] });
-  thenTheLineIs(trainer, { status: "tryAgain" });
+  thenTheLineIs(trainer, { status: "yourMove" });
 });
 
 test("Examine does not ask the engine for a position with lines", async () => {
