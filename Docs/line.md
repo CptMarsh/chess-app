@@ -31,7 +31,7 @@ Before the first `StartLine`, the board shows the start position, your color is 
 
 ## How the reply is picked
 
-Each reply has `uci`, `san`, `games` and `percent`. The handler multiplies the random number by the total of the `games`. It picks the first reply where the running total of the `games` is more than that product. For example, with 30 and 10 games, the random number 0.74 picks the first reply (0.74 × 40 = 29.6) and 0.76 picks the second (0.76 × 40 = 30.4). The default random function is `Math.random`.
+Each reply has `uci`, `san`, `games` and `percent`. The replies are in the order of Lichess, the most common first. The handler uses only the first 5 replies to pick, so the opponent does not play rare moves. It multiplies the random number by the total of the `games`. It picks the first reply where the running total of the `games` is more than that product. For example, with 30 and 10 games, the random number 0.74 picks the first reply (0.74 × 40 = 29.6) and 0.76 picks the second (0.76 × 40 = 30.4). The default random function is `Math.random`.
 
 ## Judging your move
 
@@ -60,6 +60,8 @@ The eval is `yourScore`, from the White side. Then the end rules apply.
 ### The continuation of a mistake
 After a mistake, the moves of `yourLine` from index 1 to index 6 go under the node of your move as a variation, each under the node before. If `yourLine` is shorter, there are fewer nodes. Each new node gets the eval `yourScore`, from the White side. The engine does no more work for them. If a position already has the move, the handler uses that node and adds no new one.
 
+The next `PlayReply` gives the first move of the continuation its `percent`: the % of the same move in all the replies, not only in the first 5. Thus you see how often a player at your level finds the good reply. If the replies do not have the move, the `percent` is 0. Lichess gives a maximum of 12 replies, so a very rare move also gets 0. If Lichess has no games, the `percent` stays `null`.
+
 The handler finds the moves of the continuation before it changes the state. Thus, when a move of `yourLine` is not legal, the handler throws, and the state does not change. After a good move, the line does not use `yourLine`.
 
 ### End rules
@@ -87,7 +89,7 @@ The line keeps the accuracy: `correct` and `checked`. `StartLine` sets both to 0
 - `parent`: the id of the position before, or `null` for the start position.
 - `uci` and `san`: the move to this position (`lan` and `san` of `chess.js`). They are empty texts for the start position.
 - `fen`: the position.
-- `percent`: the % of a reply of the line, or `null`. Your moves and variation moves have `null`.
+- `percent`: the % of a reply of the line, or `null`. Your moves and most variation moves have `null`. The first move of the continuation of a mistake gets its % from `PlayReply`.
 - `eval`: the eval from the White side, or `null`.
 - `lines`: the engine lines of the position, or `null` when the engine did not examine it. An `EngineLine` is `{ eval, sans }`: the eval from the White side and the moves in SAN. A maximum of 3 lines, best first. `[]` for a position without legal moves. Each new node gets `null`, except a checkmate or a stalemate. See [Engine lines in explore mode](superpowers/specs/2026-10-25-engine-lines-design.md).
 - `main`: `true` for the positions of the line.

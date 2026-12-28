@@ -21,7 +21,7 @@ Feature: Opening trainer
     When the player plays "e2e4 f1a6"
     Then the status is "your move"
     And the message is "Ba6 loses 6.4 pawns. The best moves were Nf3, Nc3 and Bc4."
-    And the moves are "1. e4 e5 (42%) 2. Ba6 Nc6 (61%) (2... Nxa6 3. Nf3 d5 4. exd5 e4 5. Ne5)"
+    And the moves are "1. e4 e5 (42%) 2. Ba6 Nc6 (61%) (2... Nxa6 (0%) 3. Nf3 d5 4. exd5 e4 5. Ne5)"
     And the accuracy is "0 of 1 correct (0%)"
     When the player clicks the move "Nxa6"
     Then the board has a "black knight" on "a6"
@@ -29,7 +29,7 @@ Feature: Opening trainer
     When the player presses "ArrowDown"
     Then the board has a "white bishop" on "a6"
     When the player plays "a6b5"
-    Then the moves are "1. e4 e5 (42%) 2. Ba6 Nc6 (61%) (2... Nxa6 3. Nf3 d5 4. exd5 e4 5. Ne5) 3. Bb5 a6 (55%)"
+    Then the moves are "1. e4 e5 (42%) 2. Ba6 Nc6 (61%) (2... Nxa6 (0%) 3. Nf3 d5 4. exd5 e4 5. Ne5) 3. Bb5 a6 (55%)"
 
   Scenario: The line ends when Lichess has no more games
     Given the player starts a line with the rating "1450"

@@ -551,6 +551,33 @@ test("A different reply comes before the line of a bad move", () => {
   thenTheChildrenAre(line, idOf(line, "e4", "e5", "Ba6"), [{ san: "Nf6", main: true }, { san: "Nxa6", main: false }]);
 });
 
+test("The reply gives the first move of the line of a bad move its %", () => {
+  const line = playAMistakeWithItsLine();
+  whenTheReplyIsPickedFrom(line, [{ uci: "g8f6", san: "Nf6", games: 48, percent: 48 }, { uci: "b8a6", san: "Nxa6", games: 10, percent: 10 }]);
+  thenTheLineIs(line, { moves: ["e4", "e5", "Ba6", "Nf6"] });
+  thenTheNodeIs(line, idOf(line, "e4", "e5", "Ba6", "Nxa6"), { percent: 10, main: false });
+  thenTheNodeIs(line, idOf(line, "e4", "e5", "Ba6", "Nxa6", "Nf3"), { percent: null });
+});
+
+test("The first move of the line of a bad move gets 0% when it is not in the replies", () => {
+  const line = playAMistakeWithItsLine();
+  whenTheReplyIsPickedFrom(line, [{ uci: "g8f6", san: "Nf6", games: 48, percent: 48 }]);
+  thenTheNodeIs(line, idOf(line, "e4", "e5", "Ba6", "Nxa6"), { percent: 0 });
+});
+
+test("Without games, the first move of the line of a bad move gets no %", () => {
+  const line = playAMistakeWithItsLine();
+  whenTheReplyIsPickedFrom(line, []);
+  thenTheNodeIs(line, idOf(line, "e4", "e5", "Ba6", "Nxa6"), { percent: null });
+});
+
+test("The opponent plays only one of the first 5 replies", () => {
+  const line = givenANewLine(1450, 0.99);
+  whenYouPlay(line, "e2e4");
+  whenTheReplyIsPickedFrom(line, ["e7e5", "c7c5", "e7e6", "c7c6", "d7d5", "g8f6"].map((uci) => ({ uci, san: "", games: 10, percent: 10 })));
+  thenTheLineIs(line, { moves: ["e4", "d5"] });
+});
+
 test("A reply from the line of a bad move becomes a move of the line", () => {
   const line = playAMistakeWithItsLine();
   whenYouDelete(line, idOf(line, "e4", "e5", "Ba6", "Nxa6", "Nf3", "d5"));

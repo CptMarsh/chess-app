@@ -24,12 +24,12 @@ test.each([[1450, 1400], [800, 0], [2600, 2500], [1000, 1000]])("The rating %i i
   thenTheRatingIsInTheBand(rating, band);
 });
 
-test("The request asks Lichess for the 5 most common moves of your band", async () => {
+test("The request asks Lichess for the 12 most common moves of your band", async () => {
   const explorer = givenAnExplorerThatAnswers(200, { moves: [] });
   await whenYouAskForReplies(explorer, FEN, 1450);
   thenTheRequestWas(explorer, "https://explorer.lichess.ovh/lichess", {
     variant: "standard", speeds: "blitz,rapid,classical", ratings: "1400",
-    fen: FEN, moves: "5", topGames: "0", recentGames: "0",
+    fen: FEN, moves: "12", topGames: "0", recentGames: "0",
   });
   thenTheRequestHadTheHeader(explorer, "Authorization", "Bearer test-token");
 });

@@ -15,7 +15,7 @@ export function readNumber(text: string): number {
 
 export type MoveCell = { id: number; san: string; percent: number | null };
 export type MoveRow = { number: number; white: MoveCell; black: MoveCell | null };
-export type VariationMove = { id: number; number: string; san: string };
+export type VariationMove = MoveCell & { number: string };
 export type VariationToken = "(" | ")" | VariationMove;
 export type VariationLine = { tokens: VariationToken[] };
 export type MoveItem = MoveRow | VariationLine;
@@ -38,7 +38,7 @@ export function moveRows(nodes: MoveNode[]): MoveItem[] {
     const tokens: VariationToken[] = [];
     const emit = (node: MoveNode, numbered: boolean, alternatives: MoveNode[]) => {
       const { number, white } = moveNumber(node);
-      tokens.push({ id: node.id, number: white ? `${number}.` : numbered ? `${number}...` : "", san: node.san });
+      tokens.push({ id: node.id, number: white ? `${number}.` : numbered ? `${number}...` : "", san: node.san, percent: node.percent });
       for (const alternative of alternatives) {
         tokens.push("(");
         emit(alternative, true, []);

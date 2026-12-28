@@ -12,20 +12,21 @@ let appUrl: string;
 
 // Runs in the page. It makes the text of the move list, for example "1. e4 e5 (42%) (1... c5 2. Nf3) 2. Nf3".
 function shownMoves(): string {
+  const sanOf = (move: Element) => {
+    const percent = move.querySelector(".percent")?.textContent ?? "";
+    return `${move.querySelector(".san")?.textContent ?? ""}${percent === "" ? "" : ` (${percent})`}`;
+  };
   return [...document.querySelectorAll("#moveList > .row, #moveList > .variations")]
     .flatMap((item) => {
       if (item.classList.contains("variations")) {
         const tokens = [...item.querySelectorAll(":scope > .paren, :scope > .move")].map((token) => token.classList.contains("paren")
           ? token.textContent ?? ""
-          : [token.querySelector(".number")?.textContent ?? "", token.querySelector(".san")?.textContent ?? ""].filter((part) => part !== "").join(" "));
+          : [token.querySelector(".number")?.textContent ?? "", sanOf(token)].filter((part) => part !== "").join(" "));
         return [tokens.join(" ").replaceAll("( ", "(").replaceAll(" )", ")")];
       }
       return [
         item.querySelector(".number")?.textContent ?? "",
-        ...[...item.querySelectorAll(".move")].map((move) => {
-          const percent = move.querySelector(".percent")?.textContent ?? "";
-          return `${move.querySelector(".san")?.textContent ?? ""}${percent === "" ? "" : ` (${percent})`}`;
-        }),
+        ...[...item.querySelectorAll(".move")].map(sanOf),
       ];
     })
     .join(" ");

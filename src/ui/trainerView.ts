@@ -296,6 +296,7 @@ function variationLine({ tokens }: VariationLine): HTMLElement {
     move.append(
       Object.assign(document.createElement("span"), { className: "number", textContent: token.number }),
       Object.assign(document.createElement("span"), { className: "san", textContent: token.san }),
+      ...(token.percent === null ? [] : [Object.assign(document.createElement("span"), { className: "percent", textContent: `${token.percent}%` })]),
     );
     element.append(move);
   });

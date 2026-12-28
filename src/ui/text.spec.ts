@@ -20,10 +20,12 @@ test("No moves give no rows", () => thenTheMoveRowsAre([[0, null, "", true]], []
 test("A variation of a White move comes after its row", () => thenTheMoveRowsAre([...LINE, [4, 2, "f1c4", false], [5, 4, "g8f6", false]], [
   { number: 1, white: { id: 1, san: "e4", percent: null }, black: { id: 2, san: "e5", percent: 42 } },
   { number: 2, white: { id: 3, san: "Nf3", percent: null }, black: null },
-  { tokens: ["(", { id: 4, number: "2.", san: "Bc4" }, { id: 5, number: "", san: "Nf6" }, ")"] },
+  { tokens: ["(", { id: 4, number: "2.", san: "Bc4", percent: null }, { id: 5, number: "", san: "Nf6", percent: null }, ")"] },
 ]));
 test("A variation of a Black move comes after its row", () => thenTheMoveListIs(
   [...LINE, [4, 1, "c7c5", false], [5, 4, "g1f3", false]], "1. e4 e5 (42%) (1... c5 2. Nf3) 2. Nf3"));
+test("A variation move with a % shows it", () => thenTheMoveListIs(
+  [...LINE, [4, 3, "b8c6", true, 61], [5, 3, "g8f6", false, 10], [6, 5, "f3e5", false]], "1. e4 e5 (42%) 2. Nf3 Nc6 (61%) (2... Nf6 (10%) 3. Nxe5)"));
 test("A variation of the first move comes after the first row", () => thenTheMoveListIs(
   [...LINE, [4, 0, "d2d4", false]], "1. e4 e5 (42%) (1. d4) 2. Nf3"));
 test("Each variation is in its own parentheses", () => thenTheMoveListIs(
